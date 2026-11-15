@@ -1,0 +1,6 @@
+{
+  "name": "CRE CARD",
+  "description": "A playful, premium collectible Pokémon trading card showcase and pack opening studio featuring a 7-stage 3D reveal experience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

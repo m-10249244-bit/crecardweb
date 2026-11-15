@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "Pack": {
+      "title": "Pack",
+      "description": "A collectible card pack configured by admins with optional end timestamp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "series": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "accentTheme": { "type": "string", "enum": ["baby-blue", "soft-pink", "pale-lavender"] },
+        "isActive": { "type": "boolean" },
+        "endsAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "series", "description", "imageUrl", "accentTheme", "isActive", "createdAt", "updatedAt"]
+    },
+    "PackPrize": {
+      "title": "PackPrize",
+      "description": "An uploaded prize image assigned to a pack with draw percentage and fulfillment option.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "packId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "finishStyle": { "type": "string", "enum": ["pastel-foil", "sakura-holo", "lavender-prism", "crystal-gloss"] },
+        "dropRate": { "type": "number" },
+        "fulfillmentType": { "type": "string", "enum": ["both", "shipping", "code"] },
+        "popular": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "packId", "imageUrl", "finishStyle", "createdAt", "updatedAt"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage showcase banner managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "kicker": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "ctaLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "targetView": { "type": "string", "enum": ["packs", "home"] },
+        "accentTheme": { "type": "string", "enum": ["baby-blue", "soft-pink", "pale-lavender"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "subtitle", "kicker", "ctaLabel", "targetView", "accentTheme", "active", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile with draw chances and moderation status.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "bio": { "type": "string", "maxLength": 240 },
+        "soundEnabled": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["collector", "admin"] },
+        "drawChances": { "type": "number" },
+        "banned": { "type": "boolean" },
+        "banReason": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "drawChances", "banned", "createdAt", "updatedAt"]
+    },
+    "WarehouseItem": {
+      "title": "WarehouseItem",
+      "description": "Customer drawn prize stored in warehouse for shipping or redemption code requests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "packId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prizeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "prizeImageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "finishStyle": { "type": "string", "enum": ["pastel-foil", "sakura-holo", "lavender-prism", "crystal-gloss"] },
+        "fulfillmentType": { "type": "string", "enum": ["both", "shipping", "code"] },
+        "status": { "type": "string", "enum": ["stored", "shipping_requested", "shipped", "code_requested", "code_issued"] },
+        "recipientName": { "type": "string", "maxLength": 80 },
+        "recipientPhone": { "type": "string", "maxLength": 40 },
+        "shippingAddress": { "type": "string", "maxLength": 300 },
+        "shippingNote": { "type": "string", "maxLength": 240 },
+        "trackingNumber": { "type": "string", "maxLength": 80 },
+        "requestNote": { "type": "string", "maxLength": 240 },
+        "redemptionCode": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "userName", "packId", "packName", "prizeId", "prizeImageUrl", "finishStyle", "status", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Activity ledger recording pack draws, chance grants, account bans, and warehouse requests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "enum": ["PACK_DRAW", "GRANT_CHANCES", "BAN_USER", "UNBAN_USER", "WAREHOUSE_SHIP_REQUEST", "WAREHOUSE_CODE_REQUEST", "WAREHOUSE_FULFILL"] },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "packId": { "type": "string", "maxLength": 128 },
+        "packName": { "type": "string", "maxLength": 80 },
+        "prizeId": { "type": "string", "maxLength": 128 },
+        "prizeImageUrl": { "type": "string", "maxLength": 900000 },
+        "deltaChances": { "type": "number" },
+        "balanceAfter": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "uid", "userName", "deltaChances", "balanceAfter", "note", "actorName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/packs/{packId}": {
+      "schema": { "$ref": "#/entities/Pack" },
+      "description": "Publicly readable card packs with end time and active flags, writable only by admins."
+    },
+    "/prizes/{prizeId}": {
+      "schema": { "$ref": "#/entities/PackPrize" },
+      "description": "Uploaded prize images belonging to packs, writable only by admins."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Homepage banners writable only by admins."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer account profile including drawChances and ban state."
+    },
+    "/warehouse/{itemId}": {
+      "schema": { "$ref": "#/entities/WarehouseItem" },
+      "description": "Customer drawn prizes stored for shipping requests or redemption code fulfillment."
+    },
+    "/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Audit ledger (流水) of pack draws, chance grants, moderation actions, and warehouse requests."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Admin registry."
+    }
+  }
+}
