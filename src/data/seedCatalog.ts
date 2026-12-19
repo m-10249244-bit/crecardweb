@@ -4,13 +4,15 @@ import type {
   LedgerEntry,
   Pack,
   PackPrize,
+  RedPacketCampaign,
   UserProfile,
   WarehouseItem,
 } from '../types/cre';
 
-export const CARD_BACK_IMAGE = '/src/assets/images/cre_card_back_1794727171731.jpg';
 export const CRE_UPLOADED_LOGO =
   '/assets/aistudio/Brown_and_Yellow_Cute_and_Fun_Photo_Studio_Logo_7949798d.jpg';
+export const CARD_BACK_IMAGE = CRE_UPLOADED_LOGO;
+export const RED_PACKET_IMAGE = '/assets/aistudio/image_19432743.png';
 
 const inSevenDaysIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 const inThreeDaysIso = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
@@ -24,6 +26,7 @@ export const SEED_PACKS: Pack[] = [
       'Float above sunlit cumulus clouds with pastel foil sky-drakes and crystal water companions crafted for calm collector draws.',
     imageUrl: '/src/assets/images/pack_sky_breeze_1794727172913.jpg',
     accentTheme: 'baby-blue',
+    fulfillmentType: 'shipping',
     isActive: true,
     endsAt: inSevenDaysIso,
     createdAt: '2026-10-01T10:00:00.000Z',
@@ -37,6 +40,7 @@ export const SEED_PACKS: Pack[] = [
       'Gentle spring-petal illustrations framed in warm cream and soft pink borders, highlighting woodland spirits and clover meadow owls.',
     imageUrl: '/src/assets/images/pack_blossom_dream_1794727173170.jpg',
     accentTheme: 'soft-pink',
+    fulfillmentType: 'code',
     isActive: true,
     endsAt: inThreeDaysIso,
     createdAt: '2026-10-05T10:00:00.000Z',
@@ -50,6 +54,7 @@ export const SEED_PACKS: Pack[] = [
       'Starlit sanctuary artworks featuring crescent lanterns, sleepy unicorn kittens, and prismatic lavender foil finishes.',
     imageUrl: '/src/assets/images/pack_lavender_moon_1794727173694.jpg',
     accentTheme: 'pale-lavender',
+    fulfillmentType: 'shipping',
     isActive: true,
     endsAt: null,
     createdAt: '2026-10-12T10:00:00.000Z',
@@ -61,8 +66,12 @@ export const SEED_PRIZES: PackPrize[] = [
   {
     id: 'prize-nimbus',
     packId: 'pack-sky-breeze',
+    name: 'Nimbus Cloud Drake',
+    price: 'RM 188',
+    tier: 'V4',
     imageUrl: '/src/assets/images/card_art_nimbus_1794727174646.jpg',
     finishStyle: 'pastel-foil',
+    dropRate: 31.9,
     popular: true,
     createdAt: '2026-10-01T10:05:00.000Z',
     updatedAt: '2026-10-01T10:05:00.000Z',
@@ -70,8 +79,12 @@ export const SEED_PRIZES: PackPrize[] = [
   {
     id: 'prize-tide',
     packId: 'pack-sky-breeze',
+    name: 'Tide Bubble Dolphin',
+    price: 'RM 88',
+    tier: 'V2',
     imageUrl: '/src/assets/images/card_art_tide_1794727176399.jpg',
     finishStyle: 'crystal-gloss',
+    dropRate: 68.1,
     popular: true,
     createdAt: '2026-10-02T10:05:00.000Z',
     updatedAt: '2026-10-02T10:05:00.000Z',
@@ -79,8 +92,12 @@ export const SEED_PRIZES: PackPrize[] = [
   {
     id: 'prize-sakura',
     packId: 'pack-blossom-dream',
+    name: 'Sakura Fox Spirit',
+    price: 'RM 228',
+    tier: 'V4',
     imageUrl: '/src/assets/images/card_art_sakura_1794727175236.jpg',
     finishStyle: 'sakura-holo',
+    dropRate: 23.0,
     popular: true,
     createdAt: '2026-10-06T10:05:00.000Z',
     updatedAt: '2026-10-06T10:05:00.000Z',
@@ -88,8 +105,12 @@ export const SEED_PRIZES: PackPrize[] = [
   {
     id: 'prize-clover',
     packId: 'pack-blossom-dream',
+    name: 'Clover Meadow Owl',
+    price: 'RM 68',
+    tier: 'V1',
     imageUrl: '/src/assets/images/card_art_clover_1794727177899.jpg',
     finishStyle: 'pastel-foil',
+    dropRate: 77.0,
     popular: false,
     createdAt: '2026-10-08T10:05:00.000Z',
     updatedAt: '2026-10-08T10:05:00.000Z',
@@ -97,8 +118,12 @@ export const SEED_PRIZES: PackPrize[] = [
   {
     id: 'prize-luna',
     packId: 'pack-lavender-moon',
+    name: 'Luna Crescent Kitty',
+    price: 'RM 158',
+    tier: 'V3',
     imageUrl: '/src/assets/images/card_art_luna_1794727175460.jpg',
     finishStyle: 'lavender-prism',
+    dropRate: 38.3,
     popular: true,
     createdAt: '2026-10-12T10:05:00.000Z',
     updatedAt: '2026-10-12T10:05:00.000Z',
@@ -106,8 +131,12 @@ export const SEED_PRIZES: PackPrize[] = [
   {
     id: 'prize-starlight',
     packId: 'pack-lavender-moon',
+    name: 'Starlight Lantern Bunny',
+    price: 'RM 98',
+    tier: 'V2',
     imageUrl: '/src/assets/images/card_art_starlight_1794727177209.jpg',
     finishStyle: 'sakura-holo',
+    dropRate: 61.7,
     popular: false,
     createdAt: '2026-10-14T10:05:00.000Z',
     updatedAt: '2026-10-14T10:05:00.000Z',
@@ -117,11 +146,8 @@ export const SEED_PRIZES: PackPrize[] = [
 export const SEED_BANNERS: Banner[] = [
   {
     id: 'banner-sky-breeze',
-    kicker: 'Featured Series · Cloud Meadow 01',
-    title: 'Collectible Cards Crafted in Soft Pastel Print',
-    subtitle:
-      'Pick an active booster pack, spend a draw chance granted by Studio Admin, and manage won prizes in your Warehouse for shipping or redemption codes.',
-    ctaLabel: 'Choose a Pack to Draw',
+    imageUrl: '/src/assets/images/pack_sky_breeze_1794727172913.jpg',
+    title: 'Cloud Meadow 01',
     targetView: 'packs',
     accentTheme: 'baby-blue',
     active: true,
@@ -129,11 +155,8 @@ export const SEED_BANNERS: Banner[] = [
   },
   {
     id: 'banner-sakura-bloom',
-    kicker: 'Limited Time Packs · Sakura Bloom 02',
-    title: 'Draw Packs & Redeem From Your Warehouse',
-    subtitle:
-      'Every drawn prize is saved directly into your personal Warehouse where you can submit a shipping address or request a redemption code.',
-    ctaLabel: 'Browse Active Packs',
+    imageUrl: '/src/assets/images/pack_blossom_dream_1794727173170.jpg',
+    title: 'Sakura Bloom 02',
     targetView: 'packs',
     accentTheme: 'soft-pink',
     active: true,
@@ -275,5 +298,23 @@ export const SEED_LEDGER: LedgerEntry[] = [
     note: 'Drew from Sky Breeze Edition',
     actorName: 'Mina Collector',
     createdAt: '2026-11-14T21:10:00.000Z',
+  },
+];
+
+export const SEED_RED_PACKETS: RedPacketCampaign[] = [
+  {
+    id: 'rp-cre-lucky-2026',
+    title: 'CRE 幸运红包 · 领抽卡机会',
+    subtitle: '点击「開」随机领取 1–5 次抽卡机会，立即前往卡包开抽！',
+    imageUrl: RED_PACKET_IMAGE,
+    minChances: 1,
+    maxChances: 5,
+    maxClaimsPerUser: 1,
+    totalStock: null,
+    claimedCount: 0,
+    isActive: true,
+    endsAt: inSevenDaysIso,
+    createdAt: '2026-11-14T09:00:00.000Z',
+    updatedAt: '2026-11-14T09:00:00.000Z',
   },
 ];

@@ -140,3 +140,325 @@
 .cre-no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Lucian UX/UI Prompt #462 · Scoped Design Tokens & Slide-to-Action Spring Widget */
+.ux,
+.ux *,
+.ux *::before,
+.ux *::after {
+  box-sizing: border-box;
+}
+
+.ux {
+  --ux-page: #F4F2EE;
+  --ux-surface: #FFFFFF;
+  --ux-surface-2: #F5F3EF;
+  --ux-surface-3: #EAE7E1;
+  --ux-ink: #16151B;
+  --ux-ink-2: #57535F;
+  --ux-ink-3: #8E8A97;
+  --ux-line: rgba(22, 21, 27, 0.09);
+  --ux-line-2: rgba(22, 21, 27, 0.17);
+  --ux-accent: #6A57F2;
+  --ux-accent-2: #2F8FE0;
+  --ux-accent-soft: rgba(106, 87, 242, 0.12);
+  --ux-accent-ink: #FFFFFF;
+  --ux-mint: #119C72;
+  --ux-warn: #D6731E;
+  --ux-danger: #D93A55;
+  --ux-glass: rgba(255, 255, 255, 0.58);
+  --ux-glass-line: rgba(255, 255, 255, 0.85);
+  --ux-shadow: rgba(40, 30, 80, 0.14);
+  --ux-shadow-strong: rgba(40, 30, 80, 0.3);
+  --ux-grad: linear-gradient(120deg, #7B61FF, #3D8BFF 55%, #1FB89A);
+  --ux-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ux-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  color: var(--ux-ink);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+  -webkit-tap-highlight-color: transparent;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+:where(.ux) :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+
+.ux :focus-visible {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 3px;
+}
+
+.ux [hidden] {
+  display: none !important;
+}
+
+.u462 {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  min-height: 76px;
+  padding: 8px 0;
+  display: grid;
+  place-items: center;
+}
+
+.u462-tr {
+  --u462-w: 296px;
+  position: relative;
+  width: var(--u462-w);
+  height: 58px;
+  border-radius: 9999px;
+  background: #FFFCF7;
+  border: 2.5px solid #141418;
+  box-shadow: 3px 3px 0px #141418;
+  transition: width 0.62s cubic-bezier(0.34, 1.32, 0.5, 1), background-color 0.35s var(--ux-ease), box-shadow 0.35s var(--ux-ease);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+.u462-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--u462-x, 0px) + 54px);
+  border-radius: inherit;
+  background: #E3F4FF;
+  opacity: var(--u462-fo, 1);
+  pointer-events: none;
+}
+
+.u462-lb {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: 50px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.u462-sh {
+  color: #141418;
+  background: linear-gradient(100deg, rgba(20, 20, 24, 0.62) 40%, #141418 50%, rgba(20, 20, 24, 0.62) 60%) 0 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: u462-sh 2.6s linear infinite;
+  opacity: calc(1 - var(--u462-p, 0) * 1.7);
+  transform: translateX(calc(var(--u462-p, 0) * 18px));
+  transition: opacity 0.3s var(--ux-ease);
+}
+
+@keyframes u462-sh {
+  0% {
+    background-position: 100% 0;
+  }
+  70%, 100% {
+    background-position: 0 0;
+  }
+}
+
+.u462-ok {
+  padding: 0 46px 0 0;
+  color: #141418;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(6px);
+  filter: blur(3px);
+  transition: opacity 0.25s var(--ux-ease), transform 0.45s var(--ux-spring), filter 0.25s var(--ux-ease);
+}
+
+.u462-th {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #9CD8FF;
+  color: #141418;
+  border: 2px solid #141418;
+  box-shadow: 1.5px 1.5px 0px #141418;
+  transform-origin: 0 50%;
+  transform: translateX(var(--u462-x, 0px)) scale(var(--u462-qx, 1), var(--u462-qy, 1));
+  cursor: grab;
+  touch-action: none;
+  transition: background-color 0.35s var(--ux-ease), color 0.35s var(--ux-ease), box-shadow 0.35s var(--ux-ease);
+}
+
+.u462-th:active {
+  cursor: grabbing;
+}
+
+.u462 .u462-th:focus-visible {
+  outline: 2px solid #141418;
+  outline-offset: 2px;
+}
+
+.u462-th svg {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.2s var(--ux-ease), transform 0.45s var(--ux-spring);
+}
+
+.u462-ar {
+  animation: u462-nd 2.6s var(--ux-ease) infinite;
+}
+
+.u462-ar path + path {
+  opacity: 0.45;
+}
+
+@keyframes u462-nd {
+  0%, 55%, 100% {
+    transform: translateX(0);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+}
+
+.u462-ck {
+  opacity: 0;
+  transform: scale(0.5) rotate(-20deg);
+}
+
+.u462-ck path {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 22;
+  transition: stroke-dashoffset 0.4s var(--ux-ease) 0.28s;
+}
+
+.u462.is-run .u462-th {
+  transition: none;
+}
+
+.u462.is-done .u462-tr {
+  --u462-w: 176px;
+  background: #25C77B;
+  box-shadow: 3px 3px 0px #141418;
+}
+
+.u462.is-done .u462-fill {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.u462.is-done .u462-sh {
+  opacity: 0;
+  transition-duration: 0.15s;
+}
+
+.u462.is-done .u462-ok {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition-delay: 0.22s;
+}
+
+.u462.is-done .u462-th {
+  background: #FFFCF7;
+  color: #141418;
+  box-shadow: none;
+  cursor: default;
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.5, 1), background-color 0.35s var(--ux-ease), color 0.35s var(--ux-ease), box-shadow 0.35s var(--ux-ease);
+}
+
+.u462.is-done .u462-ar {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.u462.is-done .u462-ck {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.18s;
+}
+
+.u462.is-done .u462-ck path {
+  stroke-dashoffset: 0;
+}
+
+.u462.is-back .u462-th {
+  transition: transform 0.62s cubic-bezier(0.34, 1.32, 0.5, 1), background-color 0.35s var(--ux-ease), color 0.35s var(--ux-ease), box-shadow 0.35s var(--ux-ease);
+}
+
+.u462.is-disabled .u462-tr {
+  background: #EAE7E1;
+  opacity: 0.72;
+}
+
+.u462.is-disabled .u462-th {
+  background: #D8D4CC;
+  color: #57535F;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.u462.is-disabled .u462-ar,
+.u462.is-disabled .u462-sh {
+  animation: none;
+}
+
+.u462-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--ux-mint);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.u462.is-done .u462-ring {
+  animation: u462-ring 0.8s var(--ux-ease) 0.35s;
+}
+
+@keyframes u462-ring {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35, 1.9);
+  }
+}
+
+.u462-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ux,
+  .ux *,
+  .ux *::before,
+  .ux *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

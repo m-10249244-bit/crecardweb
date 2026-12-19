@@ -39,59 +39,79 @@ service cloud.firestore {
 
     function isValidPack(data) {
       return data.keys().hasAll(['id', 'name', 'series', 'description', 'imageUrl', 'accentTheme', 'isActive', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'name', 'series', 'description', 'imageUrl', 'accentTheme', 'isActive', 'endsAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'series', 'description', 'imageUrl', 'accentTheme', 'fulfillmentType', 'isActive', 'endsAt', 'pityEnabled', 'pityThreshold', 'pityPrizeIds', 'showPityNotice', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
         && data.series is string && data.series.size() >= 1 && data.series.size() <= 80
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 500
         && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 900000
         && data.accentTheme in ['baby-blue', 'soft-pink', 'pale-lavender']
+        && (!('fulfillmentType' in data) || data.fulfillmentType in ['both', 'shipping', 'code'])
         && data.isActive is bool
         && (!('endsAt' in data) || data.endsAt == null || (data.endsAt is string && data.endsAt.size() <= 64))
+        && (!('pityEnabled' in data) || data.pityEnabled is bool)
+        && (!('pityThreshold' in data) || data.pityThreshold == null || (data.pityThreshold is number && data.pityThreshold >= 1 && data.pityThreshold <= 500))
+        && (!('pityPrizeIds' in data) || (data.pityPrizeIds is list && data.pityPrizeIds.size() <= 200 && (data.pityPrizeIds.size() == 0 || data.pityPrizeIds[0] is string)))
+        && (!('showPityNotice' in data) || data.showPityNotice is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidPrize(data) {
       return data.keys().hasAll(['id', 'packId', 'imageUrl', 'finishStyle', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['id', 'packId', 'imageUrl', 'finishStyle', 'dropRate', 'fulfillmentType', 'popular', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'packId', 'name', 'price', 'tier', 'imageUrl', 'finishStyle', 'dropRate', 'fulfillmentType', 'popular', 'undrawable', 'designatedWinnerUid', 'createdAt', 'updatedAt'])
         && isValidId(data.id)
         && isValidId(data.packId)
+        && (!('name' in data) || (data.name is string && data.name.size() <= 80))
+        && (!('price' in data) || (data.price is string && data.price.size() <= 40))
+        && (!('tier' in data) || data.tier in ['V1', 'V2', 'V3', 'V4'])
         && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 900000
         && data.finishStyle in ['pastel-foil', 'sakura-holo', 'lavender-prism', 'crystal-gloss']
         && (!('dropRate' in data) || (data.dropRate is number && data.dropRate >= 0 && data.dropRate <= 100))
         && (!('fulfillmentType' in data) || data.fulfillmentType in ['both', 'shipping', 'code'])
         && (!('popular' in data) || data.popular is bool)
+        && (!('undrawable' in data) || data.undrawable is bool)
+        && (!('designatedWinnerUid' in data) || data.designatedWinnerUid == null || isValidId(data.designatedWinnerUid))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
     function isValidBanner(data) {
-      return data.keys().hasAll(['id', 'title', 'subtitle', 'kicker', 'ctaLabel', 'targetView', 'accentTheme', 'active', 'createdAt'])
-        && data.keys().hasOnly(['id', 'title', 'subtitle', 'kicker', 'ctaLabel', 'targetView', 'accentTheme', 'active', 'createdAt'])
+      return data.keys().hasAll(['id', 'imageUrl', 'targetView', 'active', 'createdAt'])
+        && data.keys().hasOnly(['id', 'imageUrl', 'title', 'subtitle', 'kicker', 'ctaLabel', 'targetView', 'accentTheme', 'active', 'createdAt'])
         && isValidId(data.id)
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
-        && data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 240
-        && data.kicker is string && data.kicker.size() >= 1 && data.kicker.size() <= 60
-        && data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 40
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 900000
+        && (!('title' in data) || (data.title is string && data.title.size() <= 120))
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240))
+        && (!('kicker' in data) || (data.kicker is string && data.kicker.size() <= 60))
+        && (!('ctaLabel' in data) || (data.ctaLabel is string && data.ctaLabel.size() <= 40))
         && data.targetView in ['packs', 'home']
-        && data.accentTheme in ['baby-blue', 'soft-pink', 'pale-lavender']
+        && (!('accentTheme' in data) || data.accentTheme in ['baby-blue', 'soft-pink', 'pale-lavender'])
         && data.active is bool
         && data.createdAt is timestamp;
     }
 
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'drawChances', 'banned', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'bio', 'soundEnabled', 'role', 'drawChances', 'banned', 'banReason', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'bio', 'avatarUrl', 'soundEnabled', 'role', 'drawChances', 'packChances', 'packDrawCounts', 'scopedPrizeCredits', 'milestoneDrawProgress', 'banned', 'banReason', 'lastCheckInDate', 'checkInStreak', 'checkInHistory', 'welcomePackClaimed', 'createdAt', 'updatedAt'])
         && data.uid == userId
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
         && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 900000))
         && (!('soundEnabled' in data) || data.soundEnabled is bool)
         && data.role in ['collector', 'admin']
         && data.drawChances is number && data.drawChances >= 0 && data.drawChances <= 100000
+        && (!('packChances' in data) || data.packChances is map)
+        && (!('packDrawCounts' in data) || data.packDrawCounts is map)
+        && (!('scopedPrizeCredits' in data) || (data.scopedPrizeCredits is list && data.scopedPrizeCredits.size() <= 100 && (data.scopedPrizeCredits.size() == 0 || data.scopedPrizeCredits[0] is map)))
+        && (!('milestoneDrawProgress' in data) || (data.milestoneDrawProgress is number && data.milestoneDrawProgress >= 0 && data.milestoneDrawProgress <= 100000))
         && data.banned is bool
         && (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 200))
+        && (!('lastCheckInDate' in data) || (data.lastCheckInDate is string && data.lastCheckInDate.size() <= 20))
+        && (!('checkInStreak' in data) || (data.checkInStreak is number && data.checkInStreak >= 0 && data.checkInStreak <= 365))
+        && (!('checkInHistory' in data) || (data.checkInHistory is list && data.checkInHistory.size() <= 30 && (data.checkInHistory.size() == 0 || data.checkInHistory[0] is string)))
+        && (!('welcomePackClaimed' in data) || data.welcomePackClaimed is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -125,7 +145,7 @@ service cloud.firestore {
       return data.keys().hasAll(['id', 'type', 'uid', 'userName', 'deltaChances', 'balanceAfter', 'note', 'actorName', 'createdAt'])
         && data.keys().hasOnly(['id', 'type', 'uid', 'userName', 'userEmail', 'packId', 'packName', 'prizeId', 'prizeImageUrl', 'deltaChances', 'balanceAfter', 'note', 'actorName', 'createdAt'])
         && isValidId(data.id)
-        && data.type in ['PACK_DRAW', 'GRANT_CHANCES', 'BAN_USER', 'UNBAN_USER', 'WAREHOUSE_SHIP_REQUEST', 'WAREHOUSE_CODE_REQUEST', 'WAREHOUSE_FULFILL']
+        && data.type in ['PACK_DRAW', 'GRANT_CHANCES', 'RED_PACKET_CLAIM', 'RED_PACKET_REVOKE', 'DAILY_CHECK_IN', 'WELCOME_FREE_PACK', 'DRAW_MILESTONE_BONUS', 'BAN_USER', 'UNBAN_USER', 'WAREHOUSE_SHIP_REQUEST', 'WAREHOUSE_CODE_REQUEST', 'WAREHOUSE_FULFILL']
         && isValidId(data.uid)
         && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
         && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160))
@@ -140,11 +160,78 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidRedPacketCampaign(data) {
+      return data.keys().hasAll(['id', 'title', 'imageUrl', 'minChances', 'maxChances', 'maxClaimsPerUser', 'claimedCount', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'subtitle', 'imageUrl', 'minChances', 'maxChances', 'maxClaimsPerUser', 'totalStock', 'claimedCount', 'isActive', 'endsAt', 'targetPackId', 'targetPrizeIds', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 240))
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 900000
+        && data.minChances is number && data.minChances >= 1 && data.minChances <= 100
+        && data.maxChances is number && data.maxChances >= data.minChances && data.maxChances <= 100
+        && data.maxClaimsPerUser is number && data.maxClaimsPerUser >= 1 && data.maxClaimsPerUser <= 100
+        && (!('totalStock' in data) || data.totalStock == null || (data.totalStock is number && data.totalStock >= 1 && data.totalStock <= 1000000))
+        && data.claimedCount is number && data.claimedCount >= 0 && data.claimedCount <= 1000000
+        && data.isActive is bool
+        && (!('endsAt' in data) || data.endsAt == null || (data.endsAt is string && data.endsAt.size() <= 64))
+        && (!('targetPackId' in data) || data.targetPackId == null || isValidId(data.targetPackId))
+        && (!('targetPrizeIds' in data) || (data.targetPrizeIds is list && data.targetPrizeIds.size() <= 200 && (data.targetPrizeIds.size() == 0 || data.targetPrizeIds[0] is string)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRedPacketClaim(data) {
+      return data.keys().hasAll(['id', 'campaignId', 'campaignTitle', 'uid', 'userName', 'chancesAwarded', 'createdAt'])
+        && data.keys().hasOnly(['id', 'campaignId', 'campaignTitle', 'uid', 'userName', 'userEmail', 'chancesAwarded', 'targetPackId', 'targetPrizeIds', 'revoked', 'revokedReason', 'revokedAt', 'revokedBy', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.campaignId)
+        && data.campaignTitle is string && data.campaignTitle.size() >= 1 && data.campaignTitle.size() <= 100
+        && isValidId(data.uid)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160))
+        && data.chancesAwarded is number && data.chancesAwarded >= 1 && data.chancesAwarded <= 100
+        && (!('targetPackId' in data) || data.targetPackId == null || isValidId(data.targetPackId))
+        && (!('targetPrizeIds' in data) || (data.targetPrizeIds is list && data.targetPrizeIds.size() <= 200 && (data.targetPrizeIds.size() == 0 || data.targetPrizeIds[0] is string)))
+        && (!('revoked' in data) || data.revoked is bool)
+        && (!('revokedReason' in data) || (data.revokedReason is string && data.revokedReason.size() <= 200))
+        && (!('revokedAt' in data) || (data.revokedAt is string && data.revokedAt.size() <= 64))
+        && (!('revokedBy' in data) || (data.revokedBy is string && data.revokedBy.size() <= 80))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRiggedDrawRule(data) {
+      return data.keys().hasAll(['id', 'uid', 'userName', 'packId', 'packName', 'prizeId', 'prizeName', 'prizeImageUrl', 'remainingUses', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'uid', 'userName', 'userEmail', 'packId', 'packName', 'prizeId', 'prizeName', 'prizeImageUrl', 'remainingUses', 'active', 'note', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 160))
+        && isValidId(data.packId)
+        && data.packName is string && data.packName.size() >= 1 && data.packName.size() <= 80
+        && isValidId(data.prizeId)
+        && data.prizeName is string && data.prizeName.size() >= 1 && data.prizeName.size() <= 80
+        && data.prizeImageUrl is string && data.prizeImageUrl.size() >= 1 && data.prizeImageUrl.size() <= 900000
+        && data.remainingUses is number && data.remainingUses >= 0 && data.remainingUses <= 100
+        && data.active is bool
+        && (!('note' in data) || (data.note is string && data.note.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['id', 'blocks', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'blocks', 'updatedAt'])
+        && isValidId(data.id)
+        && data.blocks is list && data.blocks.size() >= 0 && data.blocks.size() <= 20
+        && (data.blocks.size() == 0 || data.blocks[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
     match /packs/{packId} {
       allow get: if isValidId(packId);
       allow list: if true;
       allow create: if isAdmin() && isValidId(packId) && isValidPack(incoming()) && incoming().id == packId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(packId) && isValidPack(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'series', 'description', 'imageUrl', 'accentTheme', 'isActive', 'endsAt', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(packId) && isValidPack(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'series', 'description', 'imageUrl', 'accentTheme', 'fulfillmentType', 'isActive', 'endsAt', 'pityEnabled', 'pityThreshold', 'pityPrizeIds', 'showPityNotice', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(packId);
     }
 
@@ -152,7 +239,7 @@ service cloud.firestore {
       allow get: if isValidId(prizeId);
       allow list: if true;
       allow create: if isAdmin() && isValidId(prizeId) && isValidPrize(incoming()) && incoming().id == prizeId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
-      allow update: if isAdmin() && isValidId(prizeId) && isValidPrize(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['packId', 'imageUrl', 'finishStyle', 'dropRate', 'fulfillmentType', 'popular', 'updatedAt']);
+      allow update: if isAdmin() && isValidId(prizeId) && isValidPrize(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['packId', 'name', 'price', 'tier', 'imageUrl', 'finishStyle', 'dropRate', 'fulfillmentType', 'popular', 'undrawable', 'designatedWinnerUid', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(prizeId);
     }
 
@@ -160,7 +247,7 @@ service cloud.firestore {
       allow get: if isValidId(bannerId);
       allow list: if true;
       allow create: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming()) && incoming().id == bannerId && incoming().createdAt == request.time;
-      allow update: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'kicker', 'ctaLabel', 'targetView', 'accentTheme', 'active']);
+      allow update: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'title', 'subtitle', 'kicker', 'ctaLabel', 'targetView', 'accentTheme', 'active']);
       allow delete: if isAdmin() && isValidId(bannerId);
     }
 
@@ -169,9 +256,12 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming(), userId) && incoming().role == 'collector' && incoming().drawChances == 0 && incoming().banned == false && incoming().createdAt == request.time && incoming().updatedAt == request.time;
       allow update: if isValidId(userId) && isValidUserProfile(incoming(), userId) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
-        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'soundEnabled', 'role', 'drawChances', 'banned', 'banReason', 'updatedAt'])) ||
-        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances == existing().drawChances && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'soundEnabled', 'updatedAt'])) ||
-        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances == existing().drawChances - 1 && incoming().diff(existing()).affectedKeys().hasOnly(['drawChances', 'updatedAt']))
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'avatarUrl', 'soundEnabled', 'role', 'drawChances', 'packChances', 'packDrawCounts', 'scopedPrizeCredits', 'milestoneDrawProgress', 'banned', 'banReason', 'lastCheckInDate', 'checkInStreak', 'checkInHistory', 'welcomePackClaimed', 'updatedAt'])) ||
+        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances == existing().drawChances && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'avatarUrl', 'soundEnabled', 'updatedAt'])) ||
+        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances >= existing().drawChances - 1 && incoming().drawChances <= existing().drawChances + 100 && incoming().diff(existing()).affectedKeys().hasOnly(['drawChances', 'packChances', 'packDrawCounts', 'scopedPrizeCredits', 'milestoneDrawProgress', 'updatedAt'])) ||
+        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances >= existing().drawChances && incoming().drawChances <= existing().drawChances + 100 && incoming().diff(existing()).affectedKeys().hasOnly(['drawChances', 'packChances', 'scopedPrizeCredits', 'updatedAt'])) ||
+        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances >= existing().drawChances && incoming().drawChances <= existing().drawChances + 2 && (!('lastCheckInDate' in existing()) || incoming().lastCheckInDate != existing().lastCheckInDate) && incoming().diff(existing()).affectedKeys().hasOnly(['drawChances', 'packChances', 'lastCheckInDate', 'checkInStreak', 'checkInHistory', 'updatedAt'])) ||
+        (isOwner(userId) && existing().banned == false && incoming().banned == false && incoming().role == existing().role && incoming().drawChances == existing().drawChances && (!('welcomePackClaimed' in existing()) || existing().welcomePackClaimed == false) && incoming().welcomePackClaimed == true && incoming().diff(existing()).affectedKeys().hasOnly(['welcomePackClaimed', 'updatedAt']))
       );
       allow delete: if isAdmin() && isValidId(userId);
     }
@@ -198,10 +288,55 @@ service cloud.firestore {
         isAdmin() ||
         (isSignedIn() && incoming().uid == request.auth.uid && (
           (incoming().type == 'PACK_DRAW' && incoming().deltaChances == -1) ||
+          (incoming().type == 'RED_PACKET_CLAIM' && incoming().deltaChances >= 1 && incoming().deltaChances <= 100) ||
+          (incoming().type == 'DRAW_MILESTONE_BONUS' && incoming().deltaChances >= 1 && incoming().deltaChances <= 100) ||
+          (incoming().type == 'DAILY_CHECK_IN' && (incoming().deltaChances == 1 || incoming().deltaChances == 2)) ||
+          (incoming().type == 'WELCOME_FREE_PACK' && incoming().deltaChances == 0) ||
           (incoming().type in ['WAREHOUSE_SHIP_REQUEST', 'WAREHOUSE_CODE_REQUEST'] && incoming().deltaChances == 0)
         ))
       );
       allow delete: if isAdmin() && isValidId(entryId);
+    }
+
+    match /redPackets/{campaignId} {
+      allow get: if isValidId(campaignId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(campaignId) && isValidRedPacketCampaign(incoming()) && incoming().id == campaignId && incoming().claimedCount == 0 && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(campaignId) && isValidRedPacketCampaign(incoming()) && incoming().id == existing().id && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'imageUrl', 'minChances', 'maxChances', 'maxClaimsPerUser', 'totalStock', 'claimedCount', 'isActive', 'endsAt', 'targetPackId', 'targetPrizeIds', 'updatedAt'])) ||
+        (isSignedIn() && existing().isActive == true && incoming().claimedCount == existing().claimedCount + 1 && incoming().diff(existing()).affectedKeys().hasOnly(['claimedCount', 'updatedAt']))
+      );
+      allow delete: if isAdmin() && isValidId(campaignId);
+    }
+
+    match /redPacketClaims/{claimId} {
+      allow get: if isValidId(claimId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(claimId) && isValidRedPacketClaim(incoming()) && incoming().id == claimId && incoming().createdAt == request.time && (
+        isAdmin() ||
+        (isSignedIn() && incoming().uid == request.auth.uid && exists(/databases/$(database)/documents/redPackets/$(incoming().campaignId)))
+      );
+      allow update: if isAdmin() && isValidId(claimId) && isValidRedPacketClaim(incoming()) && incoming().id == existing().id && incoming().campaignId == existing().campaignId && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'revokedReason', 'revokedAt', 'revokedBy']);
+      allow delete: if isAdmin() && isValidId(claimId);
+    }
+
+    match /riggedDraws/{ruleId} {
+      allow get: if isValidId(ruleId) && (isAdmin() || (isSignedIn() && existing().uid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() && isValidId(ruleId) && isValidRiggedDrawRule(incoming()) && incoming().id == ruleId && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(ruleId) && isValidRiggedDrawRule(incoming()) && incoming().id == existing().id && incoming().uid == existing().uid && incoming().packId == existing().packId && incoming().prizeId == existing().prizeId && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time && (
+        (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['remainingUses', 'active', 'note', 'updatedAt'])) ||
+        (isSignedIn() && existing().uid == request.auth.uid && existing().active == true && existing().remainingUses >= 1 && incoming().remainingUses == existing().remainingUses - 1 && incoming().diff(existing()).affectedKeys().hasOnly(['remainingUses', 'active', 'updatedAt']))
+      );
+      allow delete: if isAdmin() && isValidId(ruleId);
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(configId) && isValidSiteConfig(incoming()) && incoming().id == configId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && isValidSiteConfig(incoming()) && incoming().id == existing().id && incoming().updatedAt == request.time && incoming().diff(existing()).affectedKeys().hasOnly(['blocks', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(configId);
     }
 
     match /admins/{userId} {

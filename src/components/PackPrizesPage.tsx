@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Clock, Lock, Play, Sparkles } from 'lucide-react';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   canUserDraw,
   formatPackCountdown,
-  formatPrizeProbability,
-  getFulfillmentLabel,
-  getPrizeNormalizedProbabilities,
+  formatPrizePrice,
+  getPrizeTierBadgeClass,
   isPackExpired,
+  normalizePrizeTier,
 } from '../utils/drawLogic';
+import { Breadcrumb } from './Breadcrumb';
 import { SafeArtwork } from './CreLogo';
+import { SlideAction462 } from './SlideAction462';
 
 export function PackPrizesPage() {
   const {
@@ -17,9 +19,9 @@ export function PackPrizesPage() {
     prizes,
     user,
     selectedPackId,
+    setSelectedPackId,
     setActiveView,
     drawPack,
-    setSelectedPrizeDetail,
   } = useStore();
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -34,11 +36,6 @@ export function PackPrizesPage() {
   const packPrizes = useMemo(
     () => (pack ? prizes.filter((p) => p.packId === pack.id) : []),
     [prizes, pack]
-  );
-
-  const probabilityMap = useMemo(
-    () => getPrizeNormalizedProbabilities(packPrizes),
-    [packPrizes]
   );
 
   if (!pack) {
@@ -62,20 +59,26 @@ export function PackPrizesPage() {
   const eligibility = canUserDraw(user, pack, packPrizes, nowMs);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Home', onClick: () => setActiveView('home') },
+          {
+            label: 'Active Card Packs',
+            onClick: () => {
+              setSelectedPackId(null);
+              setActiveView('packs');
+            },
+          },
+          { label: pack.name, onClick: () => setActiveView('packs') },
+          { label: 'Prize Pool' },
+        ]}
+      />
+
       {/* Header */}
       <div className="bg-[#E3F4FF] rounded-3xl cre-outline cre-shadow p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-2.5">
-          <button
-            type="button"
-            onClick={() => setActiveView('packs')}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white text-[#141418] cre-outline cre-shadow-sm text-sm cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Pack
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs pt-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="px-3 py-1 rounded-xl bg-[#EAE2FF] cre-outline text-[#141418]">
               {pack.series}
             </span>
@@ -94,81 +97,80 @@ export function PackPrizesPage() {
           <h1 className="text-3xl sm:text-4xl text-[#141418]">
             {pack.name} — Prize Pool ({packPrizes.length})
           </h1>
+          {user && pack.pityEnabled && pack.showPityNotice && (
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#FFF2B2] border-2 border-[#141418] text-xs font-bold text-[#141418] tabular-nums">
+              保底进度：{user.packDrawCounts?.[pack.id] ?? 0} / {pack.pityThreshold || 10}
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => drawPack(pack)}
-          disabled={Boolean(user) && !eligibility.allowed}
-          className={`inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl cre-outline cre-shadow-sm cre-btn-press text-lg whitespace-nowrap shrink-0 ${
-            !user || eligibility.allowed
-              ? 'bg-[#9CD8FF] text-[#141418] cursor-pointer'
-              : 'bg-[#F1F3F6] text-[#141418]/55 cursor-not-allowed'
-          }`}
-        >
-          {!user ? (
-            <>
-              <Sparkles className="w-5 h-5" />
-              Draw Pack
-            </>
-          ) : eligibility.allowed ? (
-            <>
-              <Play className="w-5 h-5 fill-[#141418]" />
-              Draw Pack (-1)
-            </>
-          ) : (
-            <>
-              <Lock className="w-5 h-5" />
-              {expired
-                ? 'Ended'
+        <div className="shrink-0 flex flex-col items-center">
+          <SlideAction462
+            label={
+              !user
+                ? 'Slide to login & draw'
+                : eligibility.allowed
+                ? 'Slide to draw (-1 Chance)'
+                : expired
+                ? 'Pack Ended'
                 : !pack.isActive
-                ? 'Paused'
+                ? 'Pack Paused'
                 : user.banned
-                ? 'Banned'
-                : 'No Chances'}
-            </>
-          )}
-        </button>
+                ? 'Account Banned'
+                : 'No Chances Left'
+            }
+            doneLabel={user ? 'Opening!' : 'Sign In'}
+            liveDoneText={`Drawing ${pack.name}`}
+            ariaLabel={`Slide to draw from ${pack.name}`}
+            disabled={Boolean(user) && !eligibility.allowed}
+            onComplete={() => drawPack(pack)}
+          />
+        </div>
       </div>
 
-      {/* Full-Page Prize Pool Artwork Grid */}
+      {/* Compact Prize Pool Grid */}
       {packPrizes.length === 0 ? (
-        <div className="bg-white rounded-3xl cre-outline cre-shadow p-12 text-center">
+        <div className="bg-white rounded-2xl border-2 border-[#141418] p-10 text-center">
           <p className="text-base text-[#141418]/75">
             No prize artworks uploaded to this pack yet.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
           {packPrizes.map((prize) => {
-            const pct = probabilityMap.get(prize.id) ?? 0;
+            const tier = normalizePrizeTier(prize.tier);
+            const prizeTitle = prize.name?.trim() || 'Collector Prize';
+            const prizePrice = formatPrizePrice(prize.price);
+
             return (
-              <button
+              <div
                 key={prize.id}
-                type="button"
-                onClick={() => setSelectedPrizeDetail(prize)}
-                aria-label="Enlarge prize artwork"
-                className="group bg-transparent rounded-3xl cre-outline cre-shadow overflow-hidden text-left cursor-pointer transition-transform duration-200 hover:-translate-y-1 flex flex-col"
+                className="bg-white rounded-2xl border-2 border-[#141418] shadow-[2px_2px_0_#141418] overflow-hidden text-left flex flex-col"
               >
-                <div className="relative aspect-[3/4] w-full overflow-hidden bg-transparent border-b-[2.5px] border-[#141418] p-2">
+                <div className="aspect-square w-full overflow-hidden bg-[#FFFCF7] border-b border-[#141418]/12 p-1.5">
                   <SafeArtwork
                     src={prize.imageUrl}
-                    alt="Pack prize artwork"
-                    className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
+                    alt={prizeTitle}
+                    fallbackBg="bg-transparent"
+                    className="w-full h-full object-contain"
                   />
-                  <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-[#FFD6E8] cre-outline text-xs text-[#141418] tabular-nums">
-                    {formatPrizeProbability(pct)}
-                  </span>
                 </div>
-                <div className="px-4 py-3 flex items-center justify-between gap-2 text-xs text-[#141418]/85 bg-white">
-                  <span className="truncate">
-                    {getFulfillmentLabel(prize.fulfillmentType)}
-                  </span>
-                  <span className="text-[#3C8EC9] tabular-nums shrink-0">
-                    {formatPrizeProbability(pct)}
-                  </span>
+                <div className="px-2.5 py-2 space-y-1.5 bg-white">
+                  <div className="text-xs text-[#141418] truncate leading-tight">
+                    {prizeTitle}
+                  </div>
+                  <div className="flex items-center justify-between gap-1 text-[11px] leading-none">
+                    <span className="text-[#3C8EC9] tabular-nums truncate font-medium">
+                      {prizePrice}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded border border-[#141418] text-[10px] leading-none font-bold shrink-0 ${getPrizeTierBadgeClass(tier)}`}
+                    >
+                      {tier}
+                    </span>
+                  </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>

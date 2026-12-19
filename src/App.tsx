@@ -1,17 +1,21 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ActivityPage } from './components/ActivityPage';
 import { AdminDashboard } from './components/AdminDashboard';
 import { AuthModal } from './components/AuthModal';
-import { CardDetailModal } from './components/CardDetailModal';
+import { BannerPopupModal } from './components/BannerPopupModal';
 import { CardPackOpener } from './components/CardPackOpener';
+import { DailyCheckInModal } from './components/DailyCheckInModal';
 import { Footer } from './components/Footer';
+import { FreePackModal, FreePackWidget } from './components/FreePackWidget';
+import { GuidedSpotlightTour } from './components/GuidedSpotlightTour';
 import { HomePage } from './components/HomePage';
 import { LegalModal } from './components/LegalModal';
 import { Navbar } from './components/Navbar';
 import { PackPrizesPage } from './components/PackPrizesPage';
 import { PacksPage } from './components/PacksPage';
+import { PlugReconnectWidget } from './components/PlugReconnectWidget';
 import { ProfilePage } from './components/ProfilePage';
+import { RedPacketModal } from './components/RedPacketModal';
 import { WarehousePage } from './components/WarehousePage';
 import { StoreProvider, useStore } from './context/StoreContext';
 
@@ -32,18 +36,15 @@ class AppErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[#FFFCF7] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white rounded-3xl cre-outline cre-shadow p-8 text-center space-y-4">
-            <h1 className="text-3xl text-[#141418]">Something Went Wrong</h1>
-            <p className="text-sm text-[#141418]/75">
-              Please reload the page to restore your CRE CARD workspace.
-            </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-5 py-2.5 rounded-xl bg-[#9CD8FF] cre-outline cre-shadow-sm cursor-pointer"
-            >
-              Reload Studio
-            </button>
+          <div className="max-w-lg w-full">
+            <PlugReconnectWidget
+              title="Studio Workspace Unplugged"
+              description="Something unexpectedly interrupted this view. Plug the cable back in to reconnect and restore CRE CARD."
+              onReconnect={() => {
+                this.setState({ hasError: false });
+                window.location.reload();
+              }}
+            />
           </div>
         </div>
       );
@@ -57,7 +58,6 @@ function AppShell() {
     activeView,
     openingTarget,
     closePackAnimation,
-    setSelectedPrizeDetail,
     toastMessage,
   } = useStore();
 
@@ -78,7 +78,6 @@ function AppShell() {
             {activeView === 'packs' && <PacksPage />}
             {activeView === 'pack-prizes' && <PackPrizesPage />}
             {activeView === 'warehouse' && <WarehousePage />}
-            {activeView === 'activity' && <ActivityPage />}
             {activeView === 'profile' && <ProfilePage />}
             {activeView === 'admin' && <AdminDashboard />}
           </motion.div>
@@ -93,11 +92,15 @@ function AppShell() {
           pack={openingTarget.pack}
           prize={openingTarget.prize}
           onClose={closePackAnimation}
-          onViewPrizeDetails={(prize) => setSelectedPrizeDetail(prize)}
         />
       )}
 
-      <CardDetailModal />
+      <DailyCheckInModal />
+      <FreePackWidget />
+      <FreePackModal />
+      <GuidedSpotlightTour />
+      <RedPacketModal />
+      <BannerPopupModal />
       <AuthModal />
       <LegalModal />
 
@@ -106,7 +109,7 @@ function AppShell() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl bg-[#9CD8FF] text-[#141418] cre-outline cre-shadow text-sm max-w-sm"
+          className="fixed bottom-5 left-5 z-50 px-5 py-3 rounded-2xl bg-[#9CD8FF] text-[#141418] cre-outline cre-shadow text-sm max-w-sm"
         >
           {toastMessage}
         </div>

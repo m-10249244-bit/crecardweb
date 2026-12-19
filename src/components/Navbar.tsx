@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Menu, PackageOpen, Ticket, X } from 'lucide-react';
+import {
+  CalendarCheck2,
+  Compass,
+  Menu,
+  X,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { PageView } from '../types/cre';
 import { CreLogo } from './CreLogo';
@@ -9,7 +14,6 @@ const NAV_ITEMS: { id: PageView; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'packs', label: 'Packs' },
   { id: 'warehouse', label: 'Warehouse' },
-  { id: 'activity', label: 'Activity' },
   { id: 'profile', label: 'Profile' },
 ];
 
@@ -21,6 +25,8 @@ export function Navbar() {
     user,
     warehouseItems,
     setAuthModalOpen,
+    setDailyCheckInModalOpen,
+    setTourOpen,
   } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -56,6 +62,7 @@ export function Navbar() {
           <div className="flex items-center justify-self-start">
             <button
               type="button"
+              data-tour="nav-menu-btn"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
@@ -146,35 +153,32 @@ export function Navbar() {
               </nav>
 
               <div className="pt-2 border-t-[2px] border-[#141418]/15 space-y-2.5">
-                {user ? (
-                  <>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => navigate('warehouse')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[#EAE2FF] text-[#141418] cre-outline cre-shadow-sm text-sm cursor-pointer"
-                      >
-                        <PackageOpen className="w-4 h-4" />
-                        <span className="tabular-nums">{storedCount} Stored</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('packs')}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-[#FFD6E8] text-[#141418] cre-outline cre-shadow-sm text-sm cursor-pointer"
-                      >
-                        <Ticket className="w-4 h-4" />
-                        <span className="tabular-nums">{user.drawChances} Chances</span>
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => navigate('profile')}
-                      className="w-full px-4 py-2.5 rounded-2xl bg-[#E3F4FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-sm cursor-pointer truncate"
-                    >
-                      Signed in: {user.displayName}
-                    </button>
-                  </>
-                ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setTourOpen(true);
+                    }}
+                    className="px-2.5 py-2.5 rounded-xl bg-[#E3F4FF] cre-outline text-xs font-bold flex flex-col items-center gap-1 cursor-pointer hover:bg-[#9CD8FF]"
+                  >
+                    <Compass className="w-4 h-4" />
+                    <span>Pack Tour</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setDailyCheckInModalOpen(true);
+                    }}
+                    className="px-2.5 py-2.5 rounded-xl bg-[#FFF2B2] cre-outline text-xs font-bold flex flex-col items-center gap-1 cursor-pointer hover:bg-[#FFE891]"
+                  >
+                    <CalendarCheck2 className="w-4 h-4" />
+                    <span>签到 Check-In</span>
+                  </button>
+                </div>
+
+                {!user && (
                   <button
                     type="button"
                     onClick={() => {

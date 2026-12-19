@@ -69,17 +69,21 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-async function testConnection() {
+export async function testFirestoreConnection(): Promise<{
+  ok: boolean;
+  message?: string;
+}> {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
+    return { ok: true };
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes('the client is offline')
-    ) {
-      console.error('Please check your Firebase configuration.');
+    const msg = error instanceof Error ? error.message : String(error);
+    if (msg.includes('the client is offline') || msg.includes('Failed to get document')) {
+      return { ok: false, message: 'Cloud Firestore offline — operating in local sync mode.' };
     }
+    return { ok: true };
   }
 }
 
-void testConnection();
+void testFirestoreConnection();
+

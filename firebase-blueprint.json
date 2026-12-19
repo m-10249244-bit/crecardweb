@@ -11,8 +11,13 @@
         "description": { "type": "string", "minLength": 1, "maxLength": 500 },
         "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
         "accentTheme": { "type": "string", "enum": ["baby-blue", "soft-pink", "pale-lavender"] },
+        "fulfillmentType": { "type": "string", "enum": ["both", "shipping", "code"] },
         "isActive": { "type": "boolean" },
         "endsAt": { "type": "string", "maxLength": 64 },
+        "pityEnabled": { "type": "boolean" },
+        "pityThreshold": { "type": "number" },
+        "pityPrizeIds": { "type": "array" },
+        "showPityNotice": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -20,16 +25,21 @@
     },
     "PackPrize": {
       "title": "PackPrize",
-      "description": "An uploaded prize image assigned to a pack with draw percentage and fulfillment option.",
+      "description": "An uploaded prize image assigned to a pack with name, price, tier (V1-V4), draw percentage, and fulfillment option.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "packId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "price": { "type": "string", "maxLength": 40 },
+        "tier": { "type": "string", "enum": ["V1", "V2", "V3", "V4"] },
         "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
         "finishStyle": { "type": "string", "enum": ["pastel-foil", "sakura-holo", "lavender-prism", "crystal-gloss"] },
         "dropRate": { "type": "number" },
         "fulfillmentType": { "type": "string", "enum": ["both", "shipping", "code"] },
         "popular": { "type": "boolean" },
+        "undrawable": { "type": "boolean" },
+        "designatedWinnerUid": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -37,20 +47,21 @@
     },
     "Banner": {
       "title": "Banner",
-      "description": "Homepage showcase banner managed by admins.",
+      "description": "Image-only event popup banner managed by admins.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "subtitle": { "type": "string", "minLength": 1, "maxLength": 240 },
-        "kicker": { "type": "string", "minLength": 1, "maxLength": 60 },
-        "ctaLabel": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "title": { "type": "string", "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "kicker": { "type": "string", "maxLength": 60 },
+        "ctaLabel": { "type": "string", "maxLength": 40 },
         "targetView": { "type": "string", "enum": ["packs", "home"] },
         "accentTheme": { "type": "string", "enum": ["baby-blue", "soft-pink", "pale-lavender"] },
         "active": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "title", "subtitle", "kicker", "ctaLabel", "targetView", "accentTheme", "active", "createdAt"]
+      "required": ["id", "imageUrl", "targetView", "active", "createdAt"]
     },
     "UserProfile": {
       "title": "UserProfile",
@@ -61,11 +72,20 @@
         "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
         "email": { "type": "string", "format": "email", "maxLength": 160 },
         "bio": { "type": "string", "maxLength": 240 },
+        "avatarUrl": { "type": "string", "maxLength": 900000 },
         "soundEnabled": { "type": "boolean" },
         "role": { "type": "string", "enum": ["collector", "admin"] },
         "drawChances": { "type": "number" },
+        "packChances": { "type": "object" },
+        "packDrawCounts": { "type": "object" },
+        "scopedPrizeCredits": { "type": "array" },
+        "milestoneDrawProgress": { "type": "number" },
         "banned": { "type": "boolean" },
         "banReason": { "type": "string", "maxLength": 200 },
+        "lastCheckInDate": { "type": "string", "maxLength": 20 },
+        "checkInStreak": { "type": "number" },
+        "checkInHistory": { "type": "array" },
+        "welcomePackClaimed": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -105,7 +125,7 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "type": { "type": "string", "enum": ["PACK_DRAW", "GRANT_CHANCES", "BAN_USER", "UNBAN_USER", "WAREHOUSE_SHIP_REQUEST", "WAREHOUSE_CODE_REQUEST", "WAREHOUSE_FULFILL"] },
+        "type": { "type": "string", "enum": ["PACK_DRAW", "GRANT_CHANCES", "RED_PACKET_CLAIM", "RED_PACKET_REVOKE", "DAILY_CHECK_IN", "WELCOME_FREE_PACK", "DRAW_MILESTONE_BONUS", "BAN_USER", "UNBAN_USER", "WAREHOUSE_SHIP_REQUEST", "WAREHOUSE_CODE_REQUEST", "WAREHOUSE_FULFILL"] },
         "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
         "userEmail": { "type": "string", "maxLength": 160 },
@@ -120,6 +140,84 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "type", "uid", "userName", "deltaChances", "balanceAfter", "note", "actorName", "createdAt"]
+    },
+    "RedPacketCampaign": {
+      "title": "RedPacketCampaign",
+      "description": "Admin-managed Red Packet event awarding random draw chances within a configurable min/max range.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "minChances": { "type": "number" },
+        "maxChances": { "type": "number" },
+        "maxClaimsPerUser": { "type": "number" },
+        "totalStock": { "type": "number" },
+        "claimedCount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "endsAt": { "type": "string", "maxLength": 64 },
+        "targetPackId": { "type": "string", "maxLength": 128 },
+        "targetPrizeIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "imageUrl", "minChances", "maxChances", "maxClaimsPerUser", "claimedCount", "isActive", "createdAt", "updatedAt"]
+    },
+    "RedPacketClaim": {
+      "title": "RedPacketClaim",
+      "description": "Customer claim record for a Red Packet event showing random chances awarded.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "campaignId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "campaignTitle": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "chancesAwarded": { "type": "number" },
+        "targetPackId": { "type": "string", "maxLength": 128 },
+        "targetPrizeIds": { "type": "array" },
+        "revoked": { "type": "boolean" },
+        "revokedReason": { "type": "string", "maxLength": 200 },
+        "revokedAt": { "type": "string", "maxLength": 64 },
+        "revokedBy": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "campaignId", "campaignTitle", "uid", "userName", "chancesAwarded", "createdAt"]
+    },
+    "RiggedDrawRule": {
+      "title": "RiggedDrawRule",
+      "description": "Admin-managed predetermined draw assignment guaranteeing a designated user receives a chosen prize on a pack.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "packId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "packName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prizeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "prizeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prizeImageUrl": { "type": "string", "minLength": 1, "maxLength": 900000 },
+        "remainingUses": { "type": "number" },
+        "active": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "userName", "packId", "packName", "prizeId", "prizeName", "prizeImageUrl", "remainingUses", "active", "createdAt", "updatedAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Homepage stack-the-blocks layout configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blocks": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "blocks", "updatedAt"]
     }
   },
   "firestore": {
@@ -137,7 +235,7 @@
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Customer account profile including drawChances and ban state."
+      "description": "Customer account profile including drawChances, check-in state, and ban state."
     },
     "/warehouse/{itemId}": {
       "schema": { "$ref": "#/entities/WarehouseItem" },
@@ -145,7 +243,23 @@
     },
     "/ledger/{entryId}": {
       "schema": { "$ref": "#/entities/LedgerEntry" },
-      "description": "Audit ledger (流水) of pack draws, chance grants, moderation actions, and warehouse requests."
+      "description": "Audit ledger (流水) of pack draws, chance grants, daily check-ins, welcome packs, red packet claims, moderation actions, and warehouse requests."
+    },
+    "/redPackets/{campaignId}": {
+      "schema": { "$ref": "#/entities/RedPacketCampaign" },
+      "description": "Publicly readable Red Packet campaigns created by admins."
+    },
+    "/redPacketClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/RedPacketClaim" },
+      "description": "Customer Red Packet claims readable by owner or admin."
+    },
+    "/riggedDraws/{ruleId}": {
+      "schema": { "$ref": "#/entities/RiggedDrawRule" },
+      "description": "Admin draw rigging rules designating winners or forced outcomes."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Publicly readable homepage block order configuration, writable by admins."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },

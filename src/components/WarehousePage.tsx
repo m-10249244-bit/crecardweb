@@ -11,15 +11,24 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { WarehouseItem } from '../types/cre';
-import { getFulfillmentLabel, getWarehouseStatusLabel } from '../utils/drawLogic';
+import {
+  getFulfillmentLabel,
+  getWarehouseStatusLabel,
+  resolveEffectiveFulfillment,
+} from '../utils/drawLogic';
+import { Breadcrumb } from './Breadcrumb';
 import { SafeArtwork } from './CreLogo';
+import { DeliveryTracker } from './DeliveryTracker';
 
 type WarehouseFilter = 'all' | 'stored' | 'shipping' | 'code';
 
 export function WarehousePage() {
   const {
     user,
+    packs,
+    prizes,
     warehouseItems,
+    pageOverrides,
     setAuthModalOpen,
     setActiveView,
     setSelectedPackId,
@@ -40,6 +49,15 @@ export function WarehousePage() {
 
   // Code request note
   const [codeRequestNote, setCodeRequestNote] = useState('');
+
+  const packMap = useMemo(
+    () => new Map(packs.map((p) => [p.id, p])),
+    [packs]
+  );
+  const prizeMap = useMemo(
+    () => new Map(prizes.map((pr) => [pr.id, pr])),
+    [prizes]
+  );
 
   const myItems = useMemo(() => {
     if (!user) return [];
@@ -74,18 +92,23 @@ export function WarehousePage() {
 
   if (!user) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
-        <div className="bg-white rounded-3xl cre-outline cre-shadow p-8 sm:p-10 text-center space-y-5">
-          <PackageOpen className="w-14 h-14 mx-auto text-[#3C8EC9]" />
-          <h1 className="text-3xl text-[#141418]">Prize Warehouse</h1>
-          <p className="text-base text-[#141418]/75 max-w-md mx-auto">
-            Sign in to view prizes you have drawn and request physical shipping
-            or digital redemption codes.
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8 space-y-4">
+        <Breadcrumb
+          items={[
+            { label: 'Home', onClick: () => setActiveView('home') },
+            { label: 'Prize Warehouse' },
+          ]}
+        />
+        <div className="bg-white rounded-2xl cre-outline cre-shadow p-6 sm:p-8 text-center space-y-4">
+          <PackageOpen className="w-11 h-11 mx-auto text-[#3C8EC9]" />
+          <h1 className="text-2xl text-[#141418]">Prize Warehouse</h1>
+          <p className="text-sm text-[#141418]/75 max-w-md mx-auto">
+            Sign in to view prizes you have drawn and claim shipping or redemption codes.
           </p>
           <button
             type="button"
             onClick={() => setAuthModalOpen(true)}
-            className="px-6 py-3 rounded-2xl bg-[#9CD8FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-lg cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-[#9CD8FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-sm font-bold cursor-pointer"
           >
             Login / Sign Up
           </button>
@@ -140,58 +163,85 @@ export function WarehousePage() {
     }
   };
 
+  const whBannerOv = pageOverrides.find((o) => o.id === 'warehouse.headerBanner');
+  const whKickerOv = pageOverrides.find((o) => o.id === 'warehouse.kicker');
+  const whTitleOv = pageOverrides.find((o) => o.id === 'warehouse.title');
+  const whSubtitleOv = pageOverrides.find((o) => o.id === 'warehouse.subtitle');
+  const whCtaOv = pageOverrides.find((o) => o.id === 'warehouse.ctaButton');
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      {/* Header + Summary Metrics */}
-      <div className="bg-[#E3F4FF] rounded-3xl cre-outline cre-shadow p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="text-xs text-[#141418]/75">CRE CARD Customer Storage</div>
-          <h1 className="text-3xl sm:text-4xl text-[#141418]">Prize Warehouse</h1>
-          <p className="text-base text-[#141418]/80 leading-relaxed">
-            Every prize won from pack draws arrives here. Choose to ship an
-            item out to your delivery address or request a redemption code from
-            Studio Admin.
-          </p>
-        </div>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-4">
+      <Breadcrumb
+        items={[
+          { label: 'Home', onClick: () => setActiveView('home') },
+          { label: whTitleOv?.text || 'Prize Warehouse' },
+        ]}
+      />
 
-        <div className="grid grid-cols-3 gap-3 shrink-0">
-          <div className="bg-white rounded-2xl cre-outline px-4 py-3 text-center">
-            <div className="text-xs text-[#141418]/70">In Storage</div>
-            <div className="text-2xl text-[#141418] tabular-nums mt-0.5">
-              {counts.stored}
-            </div>
+      {/* Compact Header + Summary Chips */}
+      {!whBannerOv?.hidden && (
+        <div
+          className="rounded-2xl cre-outline cre-shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          style={{ backgroundColor: whBannerOv?.accentColor || '#E3F4FF' }}
+        >
+          <div className="space-y-1 max-w-xl">
+            {!whKickerOv?.hidden && (
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#141418]/65">
+                {whKickerOv?.text || 'CRE CARD Storage'}
+              </div>
+            )}
+            {!whTitleOv?.hidden && (
+              <h1 className="text-xl sm:text-2xl text-[#141418]">
+                {whTitleOv?.text || 'Prize Warehouse'}
+              </h1>
+            )}
+            {!whSubtitleOv?.hidden && (
+              <p className="text-xs sm:text-sm text-[#141418]/75">
+                {whSubtitleOv?.text ||
+                  'Won cards arrive here. Claim each prize according to its pack delivery or redemption setting.'}
+              </p>
+            )}
           </div>
-          <div className="bg-[#FFD6E8] rounded-2xl cre-outline px-4 py-3 text-center">
-            <div className="text-xs text-[#141418]/70">Shipping</div>
-            <div className="text-2xl text-[#141418] tabular-nums mt-0.5">
-              {counts.shipping}
+
+          <div className="grid grid-cols-3 gap-2 shrink-0">
+            <div className="bg-white rounded-xl cre-outline px-3 py-2 text-center min-w-[74px]">
+              <div className="text-[10px] text-[#141418]/65">Stored</div>
+              <div className="text-lg font-bold text-[#141418] tabular-nums leading-tight mt-0.5">
+                {counts.stored}
+              </div>
             </div>
-          </div>
-          <div className="bg-[#EAE2FF] rounded-2xl cre-outline px-4 py-3 text-center">
-            <div className="text-xs text-[#141418]/70">Codes</div>
-            <div className="text-2xl text-[#141418] tabular-nums mt-0.5">
-              {counts.code}
+            <div className="bg-[#FFD6E8] rounded-xl cre-outline px-3 py-2 text-center min-w-[74px]">
+              <div className="text-[10px] text-[#141418]/65">Shipping</div>
+              <div className="text-lg font-bold text-[#141418] tabular-nums leading-tight mt-0.5">
+                {counts.shipping}
+              </div>
+            </div>
+            <div className="bg-[#EAE2FF] rounded-xl cre-outline px-3 py-2 text-center min-w-[74px]">
+              <div className="text-[10px] text-[#141418]/65">Codes</div>
+              <div className="text-lg font-bold text-[#141418] tabular-nums leading-tight mt-0.5">
+                {counts.code}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-2">
+      {/* Compact Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
               ['all', `All (${myItems.length})`],
               ['stored', `In Warehouse (${counts.stored})`],
               ['shipping', `Shipping (${counts.shipping})`],
-              ['code', `Redemption Codes (${counts.code})`],
+              ['code', `Codes (${counts.code})`],
             ] as [WarehouseFilter, string][]
           ).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`px-4 py-2 rounded-xl cre-outline text-sm cursor-pointer transition-colors ${
+              className={`px-3 py-1.5 rounded-xl cre-outline text-xs font-semibold cursor-pointer transition-colors ${
                 filter === key ? 'bg-[#9CD8FF]' : 'bg-white hover:bg-[#E3F4FF]'
               }`}
             >
@@ -200,32 +250,41 @@ export function WarehousePage() {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedPackId(null);
-            setActiveView('packs');
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FFD6E8] text-[#141418] cre-outline cre-shadow-sm text-sm cursor-pointer"
-        >
-          <Sparkles className="w-4 h-4" />
-          Draw More Packs
-        </button>
+        {!whCtaOv?.hidden && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedPackId(null);
+              setActiveView('packs');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FFD6E8] text-[#141418] cre-outline cre-shadow-sm text-xs font-bold cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {whCtaOv?.text || 'Draw More Packs'}
+          </button>
+        )}
       </div>
 
-      {/* Warehouse Items Grid */}
+      {/* Compact Warehouse Items Grid */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white rounded-3xl cre-outline cre-shadow p-12 text-center space-y-3">
-          <PackageOpen className="w-11 h-11 mx-auto text-[#141418]/50" />
-          <h2 className="text-2xl text-[#141418]">No Prizes in This View</h2>
-          <p className="text-sm text-[#141418]/75 max-w-md mx-auto">
-            Head to the Packs page to draw prizes. Every drawn prize is
-            automatically stored in your Warehouse.
+        <div className="bg-white rounded-2xl cre-outline cre-shadow-sm p-8 text-center space-y-2">
+          <PackageOpen className="w-9 h-9 mx-auto text-[#141418]/45" />
+          <h2 className="text-lg text-[#141418]">No Prizes in This View</h2>
+          <p className="text-xs text-[#141418]/70 max-w-sm mx-auto">
+            Head to the Packs page to draw prizes. Drawn prizes appear right here automatically.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {filteredItems.map((item) => {
+            const parentPack = packMap.get(item.packId);
+            const prizeObj = prizeMap.get(item.prizeId);
+            const effectiveMode = resolveEffectiveFulfillment(
+              parentPack?.fulfillmentType,
+              item.fulfillmentType
+            );
+            const allowShipping = effectiveMode !== 'code';
+            const allowCode = effectiveMode !== 'shipping';
             const statusBg =
               item.status === 'stored'
                 ? 'bg-[#E3F4FF]'
@@ -236,92 +295,97 @@ export function WarehousePage() {
             return (
               <article
                 key={item.id}
-                className="bg-transparent rounded-3xl cre-outline cre-shadow overflow-hidden flex flex-col justify-between"
+                className="bg-white rounded-2xl cre-outline cre-shadow-sm overflow-hidden flex flex-col justify-between"
               >
-                <div className="aspect-[3/4] bg-transparent border-b-[2.5px] border-[#141418] overflow-hidden relative p-2">
+                <div className="h-36 sm:h-40 bg-[#FFFCF7] border-b-[2px] border-[#141418] overflow-hidden relative p-2">
                   <SafeArtwork
                     src={item.prizeImageUrl}
-                    alt={`${item.packName} drawn prize`}
+                    alt={prizeObj?.name || `${item.packName} drawn prize`}
+                    fallbackBg="bg-transparent"
                     className="w-full h-full object-contain"
                   />
                   <span
-                    className={`absolute top-3 left-3 px-3 py-1 rounded-xl cre-outline text-xs text-[#141418] ${statusBg}`}
+                    className={`absolute top-2 left-2 px-2 py-0.5 rounded-lg border-[1.5px] border-[#141418] text-[10px] font-bold text-[#141418] ${statusBg}`}
                   >
                     {getWarehouseStatusLabel(item.status)}
                   </span>
                 </div>
 
-                <div className="bg-white/95 flex-1 flex flex-col justify-between">
-                  <div className="p-5 space-y-2">
-                    <div className="text-xs text-[#141418]/65">
-                      {getFulfillmentLabel(item.fulfillmentType)} · Drawn{' '}
+                <div className="bg-white flex-1 flex flex-col justify-between">
+                  <div className="p-3 space-y-1.5">
+                    <div className="text-[10px] text-[#141418]/65 truncate">
+                      {getFulfillmentLabel(effectiveMode)} ·{' '}
                       {new Date(item.createdAt).toLocaleDateString()}
                     </div>
-                    <h2 className="text-xl text-[#141418]">{item.packName}</h2>
+                    <h2 className="text-sm font-bold text-[#141418] truncate leading-tight">
+                      {prizeObj?.name || item.packName}
+                    </h2>
+                    {prizeObj?.name && (
+                      <div className="text-[11px] text-[#141418]/65 truncate">
+                        {item.packName}
+                      </div>
+                    )}
 
                     {item.status === 'shipping_requested' && (
-                      <div className="mt-2 p-3 rounded-xl bg-[#FFFCF7] cre-outline text-xs space-y-1 text-[#141418]/85">
-                        <div>
-                          <strong>Recipient:</strong> {item.recipientName} ({item.recipientPhone})
-                        </div>
-                        <div className="break-words">
-                          <strong>Address:</strong> {item.shippingAddress}
-                        </div>
-                        {item.shippingNote && (
-                          <div>
-                            <strong>Note:</strong> {item.shippingNote}
+                      <div className="pt-1 space-y-1.5">
+                        <DeliveryTracker status={item.status} compact />
+                        <div className="p-2 rounded-xl bg-[#FFFCF7] border border-[#141418]/20 text-[11px] space-y-0.5 text-[#141418]/85">
+                          <div className="truncate">
+                            <strong>To:</strong> {item.recipientName} ({item.recipientPhone})
                           </div>
-                        )}
+                          <div className="line-clamp-2 break-words">
+                            <strong>Addr:</strong> {item.shippingAddress}
+                          </div>
+                        </div>
                       </div>
                     )}
 
                     {item.status === 'shipped' && (
-                      <div className="mt-2 p-3 rounded-xl bg-[#E3F4FF] cre-outline text-xs space-y-1 text-[#141418]">
-                        <div className="inline-flex items-center gap-1.5 font-bold">
-                          <PackageCheck className="w-4 h-4" />
-                          Shipped Out
-                        </div>
-                        {item.trackingNumber && (
-                          <div>Tracking / Courier: {item.trackingNumber}</div>
-                        )}
-                        {item.recipientName && (
-                          <div className="text-[#141418]/75">
-                            To: {item.recipientName}
+                      <div className="pt-1 space-y-1.5">
+                        <DeliveryTracker
+                          status={item.status}
+                          trackingNumber={item.trackingNumber}
+                          compact
+                        />
+                        <div className="p-2 rounded-xl bg-[#E3F4FF] border border-[#141418]/20 text-[11px] space-y-0.5 text-[#141418]">
+                          <div className="inline-flex items-center gap-1 font-bold">
+                            <PackageCheck className="w-3.5 h-3.5" />
+                            Shipped Out
                           </div>
-                        )}
+                          {item.trackingNumber && (
+                            <div className="truncate">Tracking: {item.trackingNumber}</div>
+                          )}
+                        </div>
                       </div>
                     )}
 
                     {item.status === 'code_requested' && (
-                      <div className="mt-2 p-3 rounded-xl bg-[#FFFCF7] cre-outline text-xs text-[#141418]/85">
-                        Redemption code requested — waiting for Studio Admin to issue your code.
-                        {item.requestNote ? ` (${item.requestNote})` : ''}
+                      <div className="pt-1 p-2 rounded-xl bg-[#FFFCF7] border border-[#141418]/20 text-[11px] text-[#141418]/80">
+                        Code requested — awaiting Admin issue.
                       </div>
                     )}
 
                     {item.status === 'code_issued' && item.redemptionCode && (
-                      <div className="mt-2 p-3 rounded-xl bg-[#EAE2FF] cre-outline space-y-2">
-                        <div className="text-xs text-[#141418]/75">
-                          Your Redemption Code:
-                        </div>
-                        <div className="flex items-center justify-between gap-2 bg-white rounded-xl cre-outline px-3 py-2">
-                          <code className="text-sm font-bold text-[#141418] break-all">
+                      <div className="pt-1 p-2 rounded-xl bg-[#EAE2FF] border border-[#141418]/25 space-y-1">
+                        <div className="text-[10px] text-[#141418]/75">Redemption Code</div>
+                        <div className="flex items-center justify-between gap-1.5 bg-white rounded-lg border border-[#141418]/30 px-2 py-1">
+                          <code className="text-xs font-bold text-[#141418] truncate">
                             {item.redemptionCode}
                           </code>
                           <button
                             type="button"
                             onClick={() => handleCopyCode(item.id, item.redemptionCode!)}
                             aria-label="Copy redemption code"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#9CD8FF] cre-outline text-xs cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#9CD8FF] border border-[#141418] text-[10px] font-bold cursor-pointer shrink-0"
                           >
                             {copiedId === item.id ? (
                               <>
-                                <Check className="w-3.5 h-3.5" />
+                                <Check className="w-3 h-3" />
                                 Copied
                               </>
                             ) : (
                               <>
-                                <Copy className="w-3.5 h-3.5" />
+                                <Copy className="w-3 h-3" />
                                 Copy
                               </>
                             )}
@@ -331,40 +395,34 @@ export function WarehousePage() {
                     )}
                   </div>
 
-                {item.status === 'stored' && (() => {
-                  const allowShipping = item.fulfillmentType !== 'code';
-                  const allowCode = item.fulfillmentType !== 'shipping';
-                  return (
+                  {item.status === 'stored' && (
                     <div
-                      className={`px-5 pb-5 grid gap-2.5 ${
-                        allowShipping && allowCode
-                          ? 'grid-cols-1 sm:grid-cols-2'
-                          : 'grid-cols-1'
+                      className={`px-3 pb-3 grid gap-2 ${
+                        allowShipping && allowCode ? 'grid-cols-2' : 'grid-cols-1'
                       }`}
                     >
                       {allowShipping && (
                         <button
                           type="button"
                           onClick={() => openShippingModal(item)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#9CD8FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-xs cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#9CD8FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-xs font-bold cursor-pointer"
                         >
-                          <Truck className="w-4 h-4" />
-                          Request Shipping
+                          <Truck className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">Request Shipping</span>
                         </button>
                       )}
                       {allowCode && (
                         <button
                           type="button"
                           onClick={() => openCodeModal(item)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#FFD6E8] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-xs cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#FFD6E8] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-xs font-bold cursor-pointer"
                         >
-                          <KeyRound className="w-4 h-4" />
-                          Redemption Code
+                          <KeyRound className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">Redemption Code</span>
                         </button>
                       )}
                     </div>
-                  );
-                })()}
+                  )}
                 </div>
               </article>
             );

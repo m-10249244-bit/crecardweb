@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
-  Eye,
   Hand,
   PackageOpen,
   Sparkles,
-  Ticket,
 } from 'lucide-react';
-import { CARD_BACK_IMAGE } from '../data/seedCatalog';
+import { CRE_UPLOADED_LOGO } from '../data/seedCatalog';
 import { useStore } from '../context/StoreContext';
 import type { Pack, PackPrize } from '../types/cre';
 import {
@@ -15,6 +13,8 @@ import {
   formatPrizeProbability,
   getFulfillmentLabel,
   getPrizeNormalizedProbabilities,
+  getUsablePackChances,
+  resolveEffectiveFulfillment,
 } from '../utils/drawLogic';
 import {
   calculatePullProgress,
@@ -32,7 +32,6 @@ interface CardPackOpenerProps {
   pack: Pack;
   prize: PackPrize;
   onClose: () => void;
-  onViewPrizeDetails: (prize: PackPrize) => void;
 }
 
 interface Particle {
@@ -58,13 +57,14 @@ export function CardPackOpener({
   pack,
   prize,
   onClose,
-  onViewPrizeDetails,
 }: CardPackOpenerProps) {
   const { muted, user, prizes, drawPack, setActiveView } = useStore();
   const [step, setStep] = useState<InteractiveOpenerStep>('tear');
   const [tearProgress, setTearProgress] = useState(0);
   const [pullProgress, setPullProgress] = useState(0);
   const [cardFlipped, setCardFlipped] = useState(false);
+  const [flipSettled, setFlipSettled] = useState(false);
+  const [particlesActive, setParticlesActive] = useState(false);
   const [assetsReady, setAssetsReady] = useState(false);
   const [showIdleHint, setShowIdleHint] = useState(false);
   const [pointerTilt, setPointerTilt] = useState({ x: 0, y: 0 });
@@ -101,7 +101,9 @@ export function CardPackOpener({
     const map = getPrizeNormalizedProbabilities(packPrizes);
     return map.get(prize.id) ?? 0;
   }, [packPrizes, prize.id]);
-  const fulfillmentLabel = getFulfillmentLabel(prize.fulfillmentType);
+  const fulfillmentLabel = getFulfillmentLabel(
+    resolveEffectiveFulfillment(pack.fulfillmentType, prize.fulfillmentType)
+  );
 
   const clearIdleTimer = () => {
     if (idleTimerRef.current !== null) {
@@ -126,11 +128,13 @@ export function CardPackOpener({
     setTearProgress(0);
     setPullProgress(0);
     setCardFlipped(false);
+    setFlipSettled(false);
+    setParticlesActive(false);
     setShowIdleHint(false);
     setPointerTilt({ x: 0, y: 0 });
     setAssetsReady(false);
 
-    preloadImageUrls([pack.imageUrl, CARD_BACK_IMAGE, prize.imageUrl]).then(() => {
+    preloadImageUrls([pack.imageUrl, CRE_UPLOADED_LOGO, prize.imageUrl]).then(() => {
       if (!active) return;
       setAssetsReady(true);
       playStageSound('intro', muted);
@@ -185,65 +189,20 @@ export function CardPackOpener({
   useEffect(() => {
     if (step !== 'reveal') return;
     let rafId = 0;
+    let settleTimer = 0;
 
     const flipTimer = window.setTimeout(
       () => {
         setCardFlipped(true);
         playStageSound('reveal', muted);
 
-        if (!reducedMotion && canvasRef.current) {
-          const canvas = canvasRef.current;
-          canvas.width = window.innerWidth;
-          canvas.height = window.innerHeight;
-          const ctx = canvas.getContext('2d');
-          const cx = canvas.width / 2;
-          const cy = canvas.height / 2 - 20;
-          particlesRef.current = [];
-          for (let i = 0; i < 36; i++) {
-            const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.25;
-            const speed = 2.6 + Math.random() * 4.8;
-            particlesRef.current.push({
-              x: cx,
-              y: cy,
-              vx: Math.cos(angle) * speed,
-              vy: Math.sin(angle) * speed - 1.4,
-              size: 4 + Math.random() * 5,
-              alpha: 0.95,
-              color: PASTEL_PARTICLE_COLORS[i % PASTEL_PARTICLE_COLORS.length],
-              life: 0,
-              maxLife: 40 + Math.random() * 20,
-            });
-          }
+        settleTimer = window.setTimeout(
+          () => setFlipSettled(true),
+          reducedMotion ? 260 : 780
+        );
 
-          if (ctx) {
-            const render = () => {
-              ctx.clearRect(0, 0, canvas.width, canvas.height);
-              const nextParticles: Particle[] = [];
-              for (const p of particlesRef.current) {
-                p.x += p.vx;
-                p.y += p.vy;
-                p.vy += 0.1;
-                p.vx *= 0.98;
-                p.life += 1;
-                const fade = Math.max(0, 1 - p.life / p.maxLife);
-                if (fade <= 0.01) continue;
-                ctx.globalAlpha = fade;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fill();
-                nextParticles.push(p);
-              }
-              ctx.globalAlpha = 1;
-              particlesRef.current = nextParticles;
-              if (particlesRef.current.length > 0) {
-                rafId = window.requestAnimationFrame(render);
-              } else {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-              }
-            };
-            rafId = window.requestAnimationFrame(render);
-          }
+        if (!reducedMotion) {
+          setParticlesActive(true);
         }
       },
       reducedMotion ? 80 : 180
@@ -251,9 +210,76 @@ export function CardPackOpener({
 
     return () => {
       window.clearTimeout(flipTimer);
+      window.clearTimeout(settleTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [step, muted, reducedMotion]);
+
+  // Run particle burst animation while particlesActive is true
+  useEffect(() => {
+    if (!particlesActive || reducedMotion || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      setParticlesActive(false);
+      return;
+    }
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2 - 20;
+    particlesRef.current = [];
+    for (let i = 0; i < 32; i++) {
+      const angle = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.25;
+      const speed = 2.6 + Math.random() * 4.8;
+      particlesRef.current.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 1.4,
+        size: 4 + Math.random() * 5,
+        alpha: 0.95,
+        color: PASTEL_PARTICLE_COLORS[i % PASTEL_PARTICLE_COLORS.length],
+        life: 0,
+        maxLife: 36 + Math.random() * 18,
+      });
+    }
+
+    let rafId = 0;
+    const render = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const nextParticles: Particle[] = [];
+      for (const p of particlesRef.current) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.1;
+        p.vx *= 0.98;
+        p.life += 1;
+        const fade = Math.max(0, 1 - p.life / p.maxLife);
+        if (fade <= 0.01) continue;
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        nextParticles.push(p);
+      }
+      ctx.globalAlpha = 1;
+      particlesRef.current = nextParticles;
+      if (particlesRef.current.length > 0) {
+        rafId = window.requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        setParticlesActive(false);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(render);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [particlesActive, reducedMotion]);
 
   // Step 1: Horizontal tear drag handlers
   const handleTearPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -347,7 +373,7 @@ export function CardPackOpener({
   };
 
   const cardPullTranslateY =
-    step === 'pull' ? -40 - pullProgress * 210 : step === 'reveal' ? 0 : 28;
+    step === 'pull' ? -56 - pullProgress * 210 : step === 'reveal' ? 0 : 28;
 
   return (
     <div
@@ -365,16 +391,18 @@ export function CardPackOpener({
       onPointerLeave={() => setPointerTilt({ x: 0, y: 0 })}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#141418]/45 backdrop-blur-sm overflow-y-auto"
     >
-      {/* Celebratory Particle Canvas */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-      />
+      {/* Celebratory Particle Canvas (mounted only during active burst) */}
+      {particlesActive && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0"
+        />
+      )}
 
       {/* Centered Popup Stage (Stays on the Same Page, Clean Minimal Chrome) */}
       <div className="relative z-10 w-full max-w-xl flex flex-col items-center justify-center py-4">
-        <div className="relative w-full flex items-center justify-center min-h-[430px] sm:min-h-[520px] perspective-1400">
+        <div className="relative w-full flex items-center justify-center min-h-[420px] sm:min-h-[510px]">
           {/* STEP 1 & 2: Enlarged Popped Pack + Clean Interactive Tear & Upward Pull */}
           {step !== 'reveal' && (
             <motion.div
@@ -431,17 +459,19 @@ export function CardPackOpener({
                   }}
                 >
                   <div
-                    className="w-full h-full rounded-[20px] overflow-hidden cre-outline bg-[#E3F4FF]"
+                    className="w-full h-full rounded-[20px] overflow-hidden cre-outline bg-white flex items-start justify-center pt-4 px-3"
                     style={{
                       boxShadow:
                         '0 0 24px 6px rgba(156, 216, 255, 0.85), 0 12px 24px rgba(20, 20, 24, 0.25)',
                     }}
                   >
-                    <SafeArtwork
-                      src={CARD_BACK_IMAGE}
-                      alt="CRE Prize Card Back"
-                      className="w-full h-full object-cover pointer-events-none"
-                    />
+                    <div className="w-full h-full rounded-[14px] border-2 border-[#9CD8FF]/60 flex flex-col items-center justify-start pt-1 overflow-hidden bg-white">
+                      <SafeArtwork
+                        src={CRE_UPLOADED_LOGO}
+                        alt="CRE Logo Card Back"
+                        className="w-36 h-36 sm:w-44 sm:h-44 object-contain scale-125 pointer-events-none"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -584,7 +614,7 @@ export function CardPackOpener({
             </motion.div>
           )}
 
-          {/* STEP 3: Freed Enlarged Card Emerges & Flips 180deg to Reveal Prize Artwork */}
+          {/* STEP 3: Freed Enlarged Card Emerges & Flips 180deg to Reveal Pure Prize Artwork */}
           {step === 'reveal' && (
             <motion.div
               key={`reveal-${prize.id}`}
@@ -600,113 +630,88 @@ export function CardPackOpener({
                 duration: reducedMotion ? 0.2 : 0.48,
                 ease: [0.16, 1, 0.3, 1],
               }}
-              className="relative w-[285px] sm:w-[340px] md:w-[375px] aspect-[3/4] perspective-1400 z-30"
+              className="relative w-[290px] sm:w-[350px] md:w-[390px] aspect-[3/4] perspective-1400 z-30"
             >
-              {/* Soft Floor Shadow */}
-              <div
-                aria-hidden="true"
-                className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-[78%] h-5 rounded-full bg-[#141418]/25 pointer-events-none"
-                style={{ filter: 'blur(7px)' }}
-              />
-
-              {/* 3D Flip Container */}
-              <motion.div
-                animate={{ rotateY: cardFlipped ? 180 : 0 }}
-                transition={{
-                  duration: reducedMotion ? 0.25 : 0.72,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                style={{
-                  transformStyle: 'preserve-3d',
-                  boxShadow: cardFlipped
-                    ? '0 0 0 3px #141418, 0 0 32px 8px rgba(156, 216, 255, 0.95), 0 18px 34px rgba(20, 20, 24, 0.24)'
-                    : '0 18px 34px rgba(20, 20, 24, 0.22)',
-                }}
-                className="relative w-full h-full rounded-[22px] preserve-3d"
-              >
-                {/* Back Face (rotateY(0deg)) */}
-                <div
-                  className="absolute inset-0 rounded-[22px] overflow-hidden cre-outline bg-[#E3F4FF] backface-hidden"
-                  style={{ transform: 'rotateY(0deg)' }}
-                >
+              {flipSettled ? (
+                <div className="relative w-full h-full rounded-[22px] overflow-hidden bg-transparent flex items-center justify-center">
                   <SafeArtwork
-                    src={CARD_BACK_IMAGE}
-                    alt="CRE CARD Back Crest"
-                    className="w-full h-full object-cover"
+                    src={prize.imageUrl}
+                    alt={`${pack.name} prize artwork`}
+                    fallbackBg="bg-transparent"
+                    className="w-full h-full object-contain rounded-[22px] drop-shadow-[0_14px_24px_rgba(20,20,24,0.32)]"
                   />
                 </div>
-
-                {/* Front Prize Face (rotateY(180deg), NO PRIZE NAME) */}
-                <div
-                  className="absolute inset-0 rounded-[22px] overflow-hidden cre-outline bg-[#E3F4FF] backface-hidden flex flex-col"
-                  style={{ transform: 'rotateY(180deg)' }}
+              ) : (
+                <motion.div
+                  animate={{ rotateY: cardFlipped ? 180 : 0 }}
+                  transition={{
+                    duration: reducedMotion ? 0.25 : 0.72,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  style={{
+                    transformStyle: 'preserve-3d',
+                  }}
+                  className="relative w-full h-full preserve-3d"
                 >
-                  <div className="px-4 py-2.5 bg-[#E3F4FF] border-b-[2.5px] border-[#141418] flex items-center justify-between gap-2">
-                    <span className="text-xs sm:text-sm text-[#141418] truncate">
-                      {pack.series}
-                    </span>
-                    <Sparkles className="w-4 h-4 text-[#141418] shrink-0" />
+                  {/* Back Face (rotateY(0deg) — CRE Logo Card Back) */}
+                  <div
+                    className="absolute inset-0 rounded-[22px] cre-outline bg-white flex items-center justify-center p-4 backface-hidden"
+                    style={{
+                      transform: 'rotateY(0deg)',
+                    }}
+                  >
+                    <div className="w-full h-full rounded-[16px] border-2 border-[#9CD8FF]/60 flex items-center justify-center bg-white">
+                      <SafeArtwork
+                        src={CRE_UPLOADED_LOGO}
+                        alt="CRE Logo Card Back"
+                        className="w-52 h-52 sm:w-64 sm:h-64 object-contain"
+                      />
+                    </div>
                   </div>
 
-                  <div className="relative flex-1 overflow-hidden bg-transparent p-2.5">
+                  {/* Front Prize Face (rotateY(180deg) — Pure Uncluttered Prize Artwork) */}
+                  <div
+                    className="absolute inset-0 rounded-[22px] overflow-hidden bg-transparent backface-hidden flex items-center justify-center"
+                    style={{ transform: 'rotateY(180deg)' }}
+                  >
                     <SafeArtwork
                       src={prize.imageUrl}
                       alt={`${pack.name} prize artwork`}
+                      fallbackBg="bg-transparent"
                       className="w-full h-full object-contain"
                     />
-                    {cardFlipped && !reducedMotion && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 overflow-hidden"
-                      >
-                        <div className="w-1/2 h-[170%] -top-[35%] bg-gradient-to-r from-transparent via-white/60 to-transparent absolute animate-holo-sweep" />
-                      </div>
-                    )}
                   </div>
-
-                  <div className="px-4 py-2.5 bg-[#FFFCF7]/95 border-t-[2.5px] border-[#141418] flex items-center justify-between gap-2 text-xs sm:text-sm text-[#141418]/85">
-                    <span className="truncate">{pack.name}</span>
-                    <span className="shrink-0 tabular-nums">
-                      {formatPrizeProbability(prizeProbability)}
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
+                </motion.div>
+              )}
             </motion.div>
           )}
         </div>
 
-        {/* Reveal Summary & Actions (ONLY shown after prize card comes out) */}
+        {/* Sleek Reveal Summary & Single-Row Actions */}
         {step === 'reveal' && (
-          <div className="mt-4 w-full max-w-md flex flex-col items-center gap-3">
-            <div className="w-full bg-white/95 rounded-2xl cre-outline cre-shadow px-4 py-3 text-center">
-              <div className="text-xs text-[#141418]/70">
-                {pack.series} · {formatPrizeProbability(prizeProbability)} · {fulfillmentLabel}
-              </div>
-              <h2 className="text-lg sm:text-xl text-[#141418] mt-0.5">
-                Saved to Your Warehouse!
-              </h2>
+          <div className="mt-5 w-full max-w-md flex flex-col items-center gap-3">
+            <div className="px-4 py-1.5 rounded-xl bg-white/95 cre-outline cre-shadow-sm text-xs sm:text-sm text-[#141418] text-center">
+              Saved to Warehouse · <span className="tabular-nums">{formatPrizeProbability(prizeProbability)}</span> · {fulfillmentLabel}
               {user && (
-                <p className="text-xs text-[#141418]/80 mt-1 inline-flex items-center justify-center gap-1.5">
-                  <Ticket className="w-3.5 h-3.5" />
-                  Remaining Chances: <strong className="tabular-nums">{user.drawChances}</strong>
-                </p>
+                <span className="text-[#141418]/70">
+                  {' '}· <span className="tabular-nums">{getUsablePackChances(user, pack.id).total}</span> left
+                </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-2 sm:gap-2.5 flex-wrap">
               <button
                 type="button"
                 onClick={handleDrawAgain}
                 disabled={!canDrawAgain.allowed}
                 title={canDrawAgain.reason || 'Draw another prize from this pack'}
-                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl cre-outline cre-shadow-sm cre-btn-press text-sm whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl cre-outline cre-shadow-sm cre-btn-press text-xs sm:text-sm whitespace-nowrap ${
                   canDrawAgain.allowed
                     ? 'bg-[#9CD8FF] text-[#141418] cursor-pointer'
                     : 'bg-[#F1F3F6] text-[#141418]/50 cursor-not-allowed'
                 }`}
               >
-                <Sparkles className="w-4 h-4" />
+                <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 Draw Again (-1)
               </button>
 
@@ -716,28 +721,16 @@ export function CardPackOpener({
                   onClose();
                   setActiveView('warehouse');
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EAE2FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-sm cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-[#EAE2FF] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-xs sm:text-sm cursor-pointer whitespace-nowrap"
               >
-                <PackageOpen className="w-4 h-4" />
+                <PackageOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 Warehouse
               </button>
 
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  onViewPrizeDetails(prize);
-                }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-sm cursor-pointer whitespace-nowrap"
-              >
-                <Eye className="w-4 h-4" />
-                Inspect
-              </button>
-
-              <button
-                type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFFCF7] text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-sm cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-white text-[#141418] cre-outline cre-shadow-sm cre-btn-press text-xs sm:text-sm cursor-pointer whitespace-nowrap"
               >
                 Done
               </button>

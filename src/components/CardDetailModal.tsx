@@ -4,9 +4,13 @@ import { Maximize2, Sparkles, X, ZoomOut } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   formatPackCountdown,
+  formatPrizePrice,
   formatPrizeProbability,
   getFulfillmentLabel,
   getPrizeNormalizedProbabilities,
+  getPrizeTierBadgeClass,
+  normalizePrizeTier,
+  resolveEffectiveFulfillment,
 } from '../utils/drawLogic';
 import { SafeArtwork } from './CreLogo';
 
@@ -37,6 +41,10 @@ export function CardDetailModal() {
   const prize = selectedPrizeDetail;
   const parentPack = packs.find((p) => p.id === prize.packId) || packs[0];
   const probLabel = formatPrizeProbability(probMap.get(prize.id) ?? 0);
+  const effectiveClaimMode = resolveEffectiveFulfillment(
+    parentPack?.fulfillmentType,
+    prize.fulfillmentType
+  );
 
   return (
     <>
@@ -52,15 +60,22 @@ export function CardDetailModal() {
           transition={{ duration: 0.2 }}
           className="bg-[#FFFCF7] rounded-3xl cre-outline cre-shadow-lg max-w-3xl w-full overflow-hidden my-auto"
         >
-          {/* Header Bar (No Prize Name) */}
+          {/* Header Bar */}
           <div className="px-6 py-4 bg-[#E3F4FF] border-b-[2.5px] border-[#141418] flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="text-xs text-[#141418]/75 truncate">
-                {parentPack?.series || 'CRE Studio Series'}
+                {parentPack?.name || 'CRE Pack'} · {parentPack?.series || 'CRE Studio Series'}
               </div>
-              <h2 className="text-2xl text-[#141418] truncate">
-                {parentPack?.name || 'CRE Pack Prize'}
-              </h2>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span
+                  className={`px-2 py-0.5 rounded-md border border-[#141418] text-xs font-bold shrink-0 ${getPrizeTierBadgeClass(prize.tier)}`}
+                >
+                  {normalizePrizeTier(prize.tier)}
+                </span>
+                <h2 className="text-2xl text-[#141418] truncate">
+                  {prize.name?.trim() || 'Collector Prize'}
+                </h2>
+              </div>
             </div>
 
             <button
@@ -88,7 +103,7 @@ export function CardDetailModal() {
               >
                 <SafeArtwork
                   src={prize.imageUrl}
-                  alt={parentPack ? `${parentPack.name} prize artwork` : 'Prize artwork'}
+                  alt={prize.name?.trim() || (parentPack ? `${parentPack.name} prize artwork` : 'Prize artwork')}
                   className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                 />
                 <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 cre-outline text-xs text-[#141418]">
@@ -101,7 +116,9 @@ export function CardDetailModal() {
             {/* Right Pack Context & Action */}
             <div className="md:col-span-6 space-y-6">
               <div className="space-y-2">
-                <h3 className="text-xl text-[#141418]">Pack Prize Pool Artwork</h3>
+                <h3 className="text-xl text-[#141418]">
+                  {prize.name?.trim() || 'Pack Prize Pool Artwork'}
+                </h3>
                 <p className="text-sm text-[#141418]/80 leading-relaxed">
                   {parentPack?.description ||
                     'Draw from this pack on the Packs page to reveal one of its featured prizes.'}
@@ -110,9 +127,15 @@ export function CardDetailModal() {
 
               <div className="grid grid-cols-2 gap-4 bg-white rounded-2xl cre-outline p-4">
                 <div>
-                  <div className="text-xs text-[#141418]/65">Pack Edition</div>
-                  <div className="text-base text-[#141418] mt-0.5 truncate">
-                    {parentPack?.name || 'CRE Edition'}
+                  <div className="text-xs text-[#141418]/65">Prize Price</div>
+                  <div className="text-base text-[#3C8EC9] mt-0.5 tabular-nums truncate">
+                    {formatPrizePrice(prize.price)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#141418]/65">Tier</div>
+                  <div className="text-base text-[#141418] mt-0.5">
+                    {normalizePrizeTier(prize.tier)}
                   </div>
                 </div>
                 <div>
@@ -124,7 +147,13 @@ export function CardDetailModal() {
                 <div>
                   <div className="text-xs text-[#141418]/65">Claim Option</div>
                   <div className="text-base text-[#141418] mt-0.5 truncate">
-                    {getFulfillmentLabel(prize.fulfillmentType)}
+                    {getFulfillmentLabel(effectiveClaimMode)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#141418]/65">Pack Edition</div>
+                  <div className="text-base text-[#141418] mt-0.5 truncate">
+                    {parentPack?.name || 'CRE Edition'}
                   </div>
                 </div>
                 <div>

@@ -13,8 +13,12 @@ export function CreLogo({
   return (
     <span className="inline-flex items-center gap-2.5 select-none whitespace-nowrap shrink-0">
       <span
-        className={`inline-flex items-center justify-center rounded-xl bg-white cre-outline cre-shadow-sm overflow-hidden shrink-0 ${
-          compact ? 'w-9 h-9' : showText ? 'w-11 h-11' : 'w-12 h-12'
+        className={`inline-flex items-center justify-center overflow-hidden shrink-0 ${
+          !showText
+            ? 'w-12 h-12 rounded-xl bg-transparent'
+            : `rounded-xl bg-white cre-outline cre-shadow-sm ${
+                compact ? 'w-9 h-9' : 'w-11 h-11'
+              }`
         }`}
       >
         <img

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import type { LedgerEntryType } from '../types/cre';
+import { Breadcrumb } from './Breadcrumb';
 import { SafeArtwork } from './CreLogo';
 
 type ActivityFilter = 'ALL' | 'DRAWS' | 'CHANCES' | 'WAREHOUSE';
@@ -31,6 +32,9 @@ export function ActivityPage() {
       return personalLedger.filter(
         (e) =>
           e.type === 'GRANT_CHANCES' ||
+          e.type === 'RED_PACKET_CLAIM' ||
+          e.type === 'DAILY_CHECK_IN' ||
+          e.type === 'WELCOME_FREE_PACK' ||
           e.type === 'BAN_USER' ||
           e.type === 'UNBAN_USER'
       );
@@ -45,7 +49,14 @@ export function ActivityPage() {
 
   if (!user) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+        <Breadcrumb
+          items={[
+            { label: 'Home', onClick: () => setActiveView('home') },
+            { label: 'Profile', onClick: () => setActiveView('profile') },
+            { label: 'Activity History' },
+          ]}
+        />
         <div className="bg-white rounded-3xl cre-outline cre-shadow p-8 sm:p-10 text-center space-y-5">
           <History className="w-14 h-14 mx-auto text-[#3C8EC9]" />
           <h1 className="text-3xl text-[#141418]">Activity History</h1>
@@ -66,7 +77,14 @@ export function ActivityPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      <Breadcrumb
+        items={[
+          { label: 'Home', onClick: () => setActiveView('home') },
+          { label: 'Profile', onClick: () => setActiveView('profile') },
+          { label: 'Activity History' },
+        ]}
+      />
       {/* Header Summary Card */}
       <div className="bg-[#E3F4FF] rounded-3xl cre-outline cre-shadow p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
